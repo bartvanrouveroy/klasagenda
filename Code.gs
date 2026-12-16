@@ -59,6 +59,14 @@ function setSettings_(s) {
   const sh = sheet_('Instellingen', ['json']);
   sh.getRange(2, 1).setValue(JSON.stringify(s));
 }
+function today_() {
+  return Utilities.formatDate(new Date(), 'Europe/Brussels', 'yyyy-MM-dd');
+}
+function getDay_(datum) {
+  const r = rows_(sheet_('Dagen', ['datum', 'json']));
+  for (let i = 0; i < r.length; i++) if (r[i][0] === K(datum)) { try { return JSON.parse(r[i][1]); } catch (x) { return null; } }
+  return null;
+}
 function setDay_(datum, day) {
   const sh = sheet_('Dagen', ['datum', 'json']);
   const r = rows_(sh), json = JSON.stringify(day);
@@ -91,7 +99,7 @@ function handle(p) {
       const d = D(r[1]); if (d < from || d > to) return;
       const o = sigs[d] || (sigs[d] = { n: 0, mine: false, list: [] });
       o.n++;
-      if (kind && String(r[2]).toLowerCase() === kind) o.mine = true;
+      if (kind && String(r[2]).toLowerCase() === kind) o.mine = { kind: r[2], ouder: r[3], beeld: r[4], t: r[5] };
       if (T) o.list.push({ id: r[0], datum: d, kind: r[2], ouder: r[3], beeld: r[4], t: r[5] });
     });
     return { ok: true, leraar: T, settings: getSettings_(), days, sigs, reacts };
@@ -106,6 +114,7 @@ function handle(p) {
   }
 
   if (a === 'sign') {
+    if (String(p.datum) < today_()) return { ok: false, err: 'Ondertekenen kan niet meer: deze dag is voorbij.' };
     const kind = String(p.kind || '').trim().slice(0, 60), beeld = String(p.beeld || '');
     if (!kind || !beeld) return { ok: false, err: 'Naam en handtekening nodig' };
     if (beeld.length > 45000 || beeld.indexOf('data:image/png;base64,') !== 0) return { ok: false, err: 'Ongeldige handtekening' };
@@ -119,7 +128,16 @@ function handle(p) {
 
   if (!T) return { ok: false, err: 'Enkel de leraar kan dit doen' };
 
-  if (a === 'saveDay') { setDay_(String(p.datum), p.day || { items: [] }); return { ok: true }; }
+  if (a === 'saveDay') {
+    const datum = String(p.datum), day = p.day || { items: [] };
+    if (datum < today_()) {
+      const oud = getDay_(datum);
+      if (JSON.stringify((oud && oud.tsig) || null) !== JSON.stringify(day.tsig || null))
+        return { ok: false, err: 'Aftekenen kan niet meer: deze dag is voorbij.' };
+    }
+    setDay_(datum, day);
+    return { ok: true };
+  }
   if (a === 'saveSettings') { setSettings_(p.settings || {}); return { ok: true }; }
   if (a === 'delReact' || a === 'delSig') {
     const sh = a === 'delReact' ? sheet_('Reacties', ['id']) : sheet_('Handtekeningen', ['id']);

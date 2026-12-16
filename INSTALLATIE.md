@@ -32,7 +32,8 @@ Ouders hoeven geen account te maken. Ze kunnen:
 - elke dag digitaal ondertekenen ("gezien").
 
 ## Goed om te weten
-- **Privacy:** reacties zijn zichtbaar voor alle ouders met de link. Handtekeningen ziet alleen de leraar. Ouders zien enkel of ze zelf al getekend hebben.
+- **Privacy:** reacties zijn zichtbaar voor alle ouders met de link. Alle handtekeningen ziet alleen de leraar. Ouders zien enkel hun eigen handtekening.
+- **Termijn:** ondertekenen (ouders) en aftekenen (leraar) kan tot het einde van die dag (Belgische tijd). Bij elke handtekening staan de datum en het uur.
 - De pincode en de oudercode staan enkel in het script. Na een wijziging kies je **Implementeren → Implementaties beheren → bewerken → Nieuwe versie**.
 - Google Apps Script is gratis. Voor één klas blijf je ruim onder de gratis limieten.
 - Een back-up maken: kies in Google Sheets **Bestand → Downloaden**.
