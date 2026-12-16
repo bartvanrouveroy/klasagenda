@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klasagenda</title>
+<meta name="claude:search" content="Een gratis digitale klasagenda voor het lager onderwijs. De leraar vult per dag lessen, huiswerk, toetsen en mee te brengen spullen in, met commentaar, en kiest de vakken uit de Vlaamse leergebieden. Ouders lezen mee via een link, reageren en ondertekenen elke dag digitaal. Lijkt op een papieren schoolagenda of heen-en-weerschriftje.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--y:light-dark(#ffcf3f,#e3ae1c);--bg:light-dark(#fffaf0,#12162a);--card:light-dark(#fff,#1c2140);--ink:light-dark(#1d2340,#eef0fa);--mut:light-dark(#5b6280,#a7adc9);--line:light-dark(#ebe4d0,#2e3458);--red:light-dark(#d62f3c,#ff7079);--blue:light-dark(#2a5bd7,#8fb0ff);--soft:light-dark(#f6f1e3,#242a4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--card);padding:6px 14px;font-weight:700}
+button.pri{background:var(--ink);color:var(--bg)}button.ghost{border-color:transparent;background:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--y);color:#1d2340;padding:18px 0 22px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between}
+.top small{font-weight:800;font-size:14px;opacity:.8}
+.top h1{font-size:clamp(32px,6vw,52px);line-height:1.05}
+.top p{margin:2px 0 0;font-weight:700}
+.top button{border-color:#1d2340;background:#fff;color:#1d2340}
+.top button.pri{background:#1d2340;color:#fff}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.demo{font-size:13px;font-weight:700;background:#1d2340;color:#ffcf3f;border-radius:99px;padding:2px 10px;display:inline-block;margin-top:6px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <small id="hSchool">Klasagenda</small>
+      <h1 id="hKlas">2e leerjaar</h1>
+      <p id="hJuf"></p>
+      <span class="demo" id="hDemo" hidden>Demo met voorbeeldinhoud · pincode leraar: 1234</span>
+    </div>
+    <div class="modes" id="modes"></div>
+  </div>
+</header>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:8px;padding-block:8px}
+.nav h2{flex:1;text-align:center;font-size:20px}
+.nav h2 span{display:block;font:700 13px Nunito,sans-serif;color:var(--mut)}
+.sum{display:flex;gap:8px;flex-wrap:wrap;padding:14px 0 4px}
+.sum div{border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;background:var(--soft)}
+.sum b{color:var(--red)}
+</style>
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <button data-act="prev" aria-label="Vorige week">&larr;</button>
+    <h2 id="wTitle">Week</h2>
+    <button data-act="today">Vandaag</button>
+    <button data-act="next" aria-label="Volgende week">&rarr;</button>
+  </div>
+</nav>
+
+<style>
+main{padding-bottom:60px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;padding-top:12px}
+.day{background:var(--card);border:2px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
+.day.now{border-color:var(--y);box-shadow:0 0 0 3px var(--y)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 8px;border-bottom:2px dashed var(--line)}
+.dh h3{font-size:22px}.dh span{color:var(--mut);font-weight:700;font-size:14px}
+.items{padding:6px 14px;flex:1;background:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px)}
+.empty{color:var(--mut);font-style:italic;padding:8px 0}
+.it{border-left:6px solid var(--c);background:var(--card);border-radius:4px 12px 12px 4px;padding:8px 10px;margin:8px 0;box-shadow:0 1px 0 var(--line)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{background:var(--c);color:#fff;font-weight:800;font-size:13px;border-radius:99px;padding:1px 9px}
+.tag{font-weight:800;font-size:13px;border-radius:6px;padding:0 7px;border:2px solid currentColor}
+.t-huiswerk{color:var(--blue)}.t-toets{color:var(--red)}.t-mee{color:light-dark(#9a6a00,#ffcf3f)}.t-info{color:var(--mut)}.t-les{color:var(--mut);border-style:dashed}
+.it h4{font-size:17px;margin-top:4px}.it p{margin:2px 0}
+.pen{font-family:Caveat,cursive;color:var(--red);font-size:22px;line-height:1.15}
+.tools{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.tools button{min-height:36px;padding:2px 10px;font-size:14px;border-width:0;background:var(--soft)}
+.thread{border-top:2px dotted var(--line);margin-top:6px;padding-top:6px}
+.rc{font-size:15px;margin:6px 0}.rc b{font-size:14px}.rc.jf b{color:var(--red)}.rc time{color:var(--mut);font-size:13px;margin-left:4px}
+.rf{display:grid;gap:6px;margin-top:6px}.rf textarea{min-height:64px}
+.note{margin:6px 14px;padding:8px 12px;border-radius:12px;background:light-dark(#fff3c4,#3a3417)}
+.note .pen{font-size:21px}
+.dt{display:flex;gap:6px;flex-wrap:wrap;padding:6px 14px}
+.dt button{flex:1 1 auto;min-height:40px;font-size:14px}
+.sg{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--line)}
+.sg>div{padding:10px 12px}.sg>div+div{border-left:2px solid var(--line)}
+.sg small{display:block;font-weight:800;font-size:13px;color:var(--mut)}
+.sg img{display:block;width:100%;max-width:150px;height:46px;object-fit:contain;object-position:left;background:#fff;border-radius:6px;margin-top:2px}
+.sg .ok{color:light-dark(#11865c,#5fe0a8);font-weight:800;font-size:15px}
+.sg button{width:100%;margin-top:4px;min-height:40px;font-size:14px;border-color:var(--blue);color:var(--blue)}
+</style>
+<main class="wrap" id="app">
+  <div class="sum" id="sum"></div>
+  <div class="days" id="days"><p class="empty">Agenda laden…</p></div>
+</main>
+
+<style>
+#instel{padding:20px 0 60px}
+#instel h2{font-size:30px;margin-bottom:6px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin-top:16px}
+.card h3{font-size:21px;margin-bottom:4px}.card p.m{color:var(--mut);margin:2px 0 8px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 14px}
+.grp{margin-top:14px}.grp h4{font-size:16px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.grp h4 button{min-height:32px;font-size:13px;padding:0 10px;border-width:0;background:var(--soft)}
+.vk{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.vk label{margin:0;display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:99px;padding:6px 12px 6px 8px;font-size:15px;min-height:40px;cursor:pointer}
+.vk input{width:20px;min-height:20px;height:20px;accent-color:var(--c)}
+.vk label:has(input:checked){border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.share{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.share>div{flex:1 1 260px}
+#qr svg{width:170px;height:170px;background:#fff;border-radius:12px;padding:8px}
+.inl{display:flex;gap:8px}.inl input{flex:1}
+pre{background:var(--soft);padding:10px;border-radius:10px;font-size:13px;white-space:pre-wrap}
+</style>
+<section class="wrap" id="instel" hidden></section>
+
+<style>
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100% - 24px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#1d234099}
+.dlg{padding:18px}.dlg h3{font-size:24px}
+.btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.pad{width:100%;height:150px;border:2px dashed var(--ink);border-radius:12px;background:#fff;touch-action:none;display:block}
+.sl{display:grid;gap:8px;max-height:60vh;overflow:auto;margin-top:8px}
+.sl div{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;border-bottom:2px solid var(--line);padding-bottom:8px}
+.sl img{height:44px;background:#fff;border-radius:6px;grid-column:1}
+.sl small{color:var(--mut)}
+.err{color:var(--red);font-weight:700;min-height:1.4em;margin:6px 0 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);text-align:center}
+#toast.on{opacity:1}
+</style>
+<dialog id="dlg"><form class="dlg" id="dlgF" method="dialog"></form></dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+/* ======= INSTELLING: plak hier de URL van je Google Apps Script (zie README). Leeg = demo-modus ======= */
+const CONFIG={API:''};
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const SS={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return add(x,-((x.getDay()+6)%7))};
+const weekNr=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)};
+const DAG=['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag'];
+const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const nice=d=>`${d.getDate()} ${MND[d.getMonth()]}`;
+const tijd=t=>{const d=new Date(Number(t));return isNaN(d)?'':`${d.getDate()} ${MND[d.getMonth()]} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* Vakken volgens de leergebieden van het Vlaamse lager onderwijs (decreet basisonderwijs, minimumdoelen 2025) + gangbare vaknamen uit de lessentabellen */
+const GROEPEN=[
+ {g:'Nederlands',v:[['nl','Nederlands','#e8434b'],['lezen','Lezen','#e8434b'],['taal','Taal','#ef6a4f'],['spelling','Spelling','#e07a20'],['schrijven','Schrijven','#d9576f'],['boek','Voorlezen & boekbabbel','#c94e7a']]},
+ {g:'Wiskunde',v:[['wis','Wiskunde','#2a5bd7'],['getal','Getallenkennis','#2a5bd7'],['bew','Bewerkingen','#3b6fe0'],['hoofd','Hoofdrekenen','#4a7ff0'],['tafels','Tafels','#1f8fd6'],['meten','Meten en metend rekenen','#1f9fb8'],['meetk','Meetkunde','#3f58b8']]},
+ {g:'Wetenschappen en techniek',v:[['wt','WO – Wetenschappen & techniek','#14a37a']]},
+ {g:'Mens en maatschappij',v:[['mm','WO – Mens & maatschappij','#c47f17'],['wo','Wereldoriëntatie','#b8860b'],['verkeer','Verkeer','#cf9a00']]},
+ {g:'Lichamelijke opvoeding',v:[['lo','Lichamelijke opvoeding','#ff7a1a'],['zwem','Zwemmen','#16a3c4']]},
+ {g:'Muzische vorming',v:[['muz','Muzische vorming','#9b4dd6'],['beeld','Beeld','#a35ad8'],['muziek','Muziek','#8a46c9'],['drama','Drama','#b45bb8'],['dans','Beweging & dans','#c255a9'],['media','Media','#7c5cd6']]},
+ {g:'Frans (5e en 6e leerjaar)',v:[['fr','Frans','#2d4fa3']]},
+ {g:'Levensbeschouwelijke vakken',v:[['rk','Rooms-katholieke godsdienst','#7a6a58'],['prot','Protestants-evangelische godsdienst','#7a6a58'],['orth','Orthodoxe godsdienst','#7a6a58'],['isr','Israëlitische godsdienst','#7a6a58'],['isl','Islamitische godsdienst','#7a6a58'],['angl','Anglicaanse godsdienst','#7a6a58'],['zed','Niet-confessionele zedenleer','#7a6a58'],['lev','Levensbeschouwing','#7a6a58']]},
+ {g:'Leergebiedoverschrijdend',v:[['ll','Leren leren','#5b6b8c'],['sv','Sociale vaardigheden','#e05a8a'],['ict','ICT & mediawijsheid','#4a5d7e']]},
+ {g:'Klasleven (geen vak)',v:[['alg','Algemeen / mededeling','#5b6280'],['contract','Contractwerk / hoekenwerk','#6d7a3a'],['bib','Bibliotheek','#8c5a3c'],['uitstap','Uitstap / activiteit','#d6336c'],['feest','Feest / verjaardag','#e0458f']]}
+];
+const STD2=['lezen','taal','spelling','schrijven','wis','tafels','wt','mm','verkeer','lo','zwem','muz','rk','zed','alg','bib','uitstap','feest'];
+const TYPES=[['les','Les'],['huiswerk','Huiswerk'],['toets','Toets'],['mee','Meebrengen'],['info','Info']];
+const ALLV=Object.fromEntries(GROEPEN.flatMap(g=>g.v.map(([id,n,c])=>[id,{id,n,c}])));
+const vak=id=>ALLV[id]||(S.set.eigen||[]).map(e=>({id:e.id,n:e.n,c:e.c})).find(e=>e.id===id)||{id,n:'Vak',c:'#5b6280'};
+
+/* ======= Opslag: Google Apps Script (gratis) of demo in deze browser ======= */
+const qp=new URLSearchParams(location.search);
+const API_URL=CONFIG.API||qp.get('api')||LS.get('ka-api')||'';
+const DEMO=!API_URL;
+const S={week:monday(new Date()),set:{},days:{},reacts:[],sigs:{},pin:SS.get('ka-pin'),code:qp.get('k')||LS.get('ka-code')||'',kind:LS.get('ka-kind')||'',naam:LS.get('ka-naam')||'',view:'week',open:{}};
+if(qp.get('k'))LS.set('ka-code',qp.get('k'));
+
+function squiggle(seed){const c=document.createElement('canvas');c.width=300;c.height=100;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,100);x.strokeStyle='#1d2340';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(20,60);for(let i=0;i<12;i++){x.bezierCurveTo(30+i*20,10+((i*seed)%5)*8,40+i*20,90-((i+seed)%4)*10,45+i*20,55)}x.stroke();return c.toDataURL('image/png')}
+const Demo={
+ key:'klasagenda-demo-v1',db:null,
+ init(){try{this.db=JSON.parse(LS.get(this.key))}catch(e){}if(!this.db||!this.db.days)this.db=this.seed();this.save()},
+ save(){LS.set(this.key,JSON.stringify(this.db))},
+ seed(){
+  const m=monday(new Date()),d=i=>ymd(add(m,i)),t=Date.now(),juf=squiggle(3);
+  const it=(vak,type,titel,uitleg,jc)=>({id:uid(),vak,type,titel,uitleg:uitleg||'',jc:jc||''});
+  const tafel=it('tafels','huiswerk','Tafel van 2 en 5 oefenen','Werkblad 12, oefening 1 tot 4.','Elke dag 5 minuutjes luidop opzeggen helpt echt!');
+  const days={
+   [d(0)]:{items:[it('lezen','les','Leesboek: hoofdstuk 4','We lazen samen blz. 24 tot 27.'),tafel],note:'Welkom in de laatste week voor de kerstvakantie!',tsig:{naam:'Juf',beeld:juf,t}},
+   [d(1)]:{items:[it('lo','mee','Turnzak meebrengen','Turnpantoffels en T-shirt van de school.'),it('spelling','huiswerk','Woordpakket 9 inoefenen','Woorden met -ei en -ij.','Morgen toets, rustig herhalen.')],note:'',tsig:{naam:'Juf',beeld:juf,t}},
+   [d(2)]:{items:[it('spelling','toets','Toets woordpakket 9','Dictee van 10 woorden.'),it('wt','les','Hoe smelt ijs?','Proefje in de klas.')],note:'Woensdag: om 12.05 uur gedaan.',tsig:null},
+   [d(3)]:{items:[it('bib','mee','Bibboek terugbrengen',''),it('uitstap','info','Bezoek aan de bibliotheek','We vertrekken om 9 uur te voet. Fluohesje aan!')],note:'',tsig:null},
+   [d(4)]:{items:[it('muz','mee','Leeg glazen potje meebrengen','Voor onze kerstknutsel.'),it('feest','info','Kerstontbijt in de klas','De school zorgt voor het ontbijt.','Gezellige kersttrui mag!')],note:'Fijne vakantie allemaal!',tsig:null}
+  };
+  const kids=['Lotte','Noah','Mila','Lucas','Ella','Finn','Nora','Ward','Lina','Jules','Fien','Vic'];
+  const sg=[];kids.forEach((k,i)=>{sg.push({id:uid(),datum:d(0),kind:k,ouder:'Ouder van '+k,beeld:squiggle(i),t});if(i<7)sg.push({id:uid(),datum:d(1),kind:k,ouder:'Ouder van '+k,beeld:squiggle(i+2),t})});
+  return{settings:{klas:'2e leerjaar',school:'Basisschool (voorbeeld)',leraar:'Juf',vakken:STD2,eigen:[]},days,
+   reacts:[{id:uid(),datum:d(0),item:tafel.id,naam:'Mama van Lotte',tekst:'Is werkblad 12 voor morgen of voor vrijdag?',t,rol:'ouder'},{id:uid(),datum:d(0),item:tafel.id,naam:'Juf',tekst:'Voor vrijdag, geen haast!',t,rol:'leraar'}],sigs:sg,pin:'1234',code:'DEMO'};
+ },
+ async call(a,p){const db=this.db,T=p.pin===db.pin,P=true;const r=handle(a,p,T,P,db);this.save();return JSON.parse(JSON.stringify(r))}
+};
+/* zelfde logica als de server (Code.gs) */
+function handle(a,p,T,P,db){
+ if(a==='login')return T?{ok:true}:{ok:false,err:'Verkeerde pincode'};
+ if(!P)return{ok:false,err:'Ongeldige klaslink. Vraag de juiste link aan de leraar.'};
+ if(a==='load'){
+  const days={},sigs={};for(const k in db.days)if(k>=p.from&&k<=p.to)days[k]=db.days[k];
+  for(const s of db.sigs){if(s.datum<p.from||s.datum>p.to)continue;const o=sigs[s.datum]||(sigs[s.datum]={n:0,mine:false,list:[]});o.n++;if(p.kind&&s.kind.toLowerCase()===String(p.kind).toLowerCase())o.mine=true;if(T)o.list.push(s)}
+  return{ok:true,leraar:T,settings:db.settings,days,sigs,reacts:db.reacts.filter(r=>r.datum>=p.from&&r.datum<=p.to)};
+ }
+ if(a==='react'){const tekst=String(p.tekst||'').trim().slice(0,1000);if(!tekst)return{ok:false,err:'Lege reactie'};db.reacts.push({id:uid(),datum:p.datum,item:p.item,naam:String(p.naam||'').slice(0,80)||'Ouder',tekst,t:Date.now(),rol:T?'leraar':'ouder'});return{ok:true}}
+ if(a==='sign'){const kind=String(p.kind||'').trim().slice(0,60);if(!kind||!p.beeld)return{ok:false,err:'Naam en handtekening nodig'};if(String(p.beeld).length>45000)return{ok:false,err:'Handtekening te groot'};
+  db.sigs=db.sigs.filter(s=>!(s.datum===p.datum&&s.kind.toLowerCase()===kind.toLowerCase()));db.sigs.push({id:uid(),datum:p.datum,kind,ouder:String(p.ouder||'').slice(0,80),beeld:p.beeld,t:Date.now()});return{ok:true}}
+ if(!T)return{ok:false,err:'Enkel de leraar kan dit doen'};
+ if(a==='saveDay'){db.days[p.datum]=p.day;return{ok:true}}
+ if(a==='saveSettings'){db.settings=p.settings;return{ok:true}}
+ if(a==='delReact'){db.reacts=db.reacts.filter(r=>r.id!==p.id);return{ok:true}}
+ if(a==='delSig'){db.sigs=db.sigs.filter(s=>s.id!==p.id);return{ok:true}}
+ return{ok:false,err:'Onbekende actie'};
+}
+async function call(a,p={}){
+ p={...p,pin:S.pin,code:S.code};
+ if(DEMO)return Demo.call(a,p);
+ try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action:a,...p})});return await r.json()}
+ catch(e){return{ok:false,err:'Geen verbinding met de agenda. Probeer opnieuw.'}}
+}
+if(DEMO)Demo.init();
+
+/* ======= Laden en tekenen ======= */
+const isT=()=>!!S.leraar;
+async function load(){
+ const from=ymd(S.week),to=ymd(add(S.week,4));
+ const r=await call('load',{from,to,kind:S.kind});
+ if(!r.ok){$('#days').innerHTML=`<p class="empty">${esc(r.err)}</p>`;if(S.pin&&!r.leraar){}return}
+ S.leraar=r.leraar;if(S.pin&&!r.leraar){S.pin=null;SS.set('ka-pin',null)}
+ S.set=r.settings||{};S.days=r.days||{};S.reacts=r.reacts||[];S.sigs=r.sigs||{};
+ render();
+}
+function header(){
+ $('#hSchool').textContent=S.set.school||'Klasagenda';
+ $('#hKlas').textContent=S.set.klas||'Klasagenda';
+ $('#hJuf').textContent=S.set.leraar?'Klas van '+S.set.leraar:'';
+ $('#hDemo').hidden=!DEMO;
+ $('#modes').innerHTML=isT()
+  ?`<button class="${S.view==='week'?'pri':''}" data-act="view" data-v="week">Agenda</button><button class="${S.view==='instel'?'pri':''}" data-act="view" data-v="instel">Instellingen</button><button data-act="logout">Afmelden</button>`
+  :`<button class="pri" data-act="login">Leraar: aanmelden</button>`;
+}
+function render(){
+ header();
+ const inst=S.view==='instel'&&isT();
+ $('#app').hidden=inst;$('#nav').hidden=inst;$('#instel').hidden=!inst;
+ if(inst)return renderInstel();
+ const m=S.week;$('#wTitle').innerHTML=`Week ${weekNr(m)}<span>${nice(m)} – ${nice(add(m,4))} ${add(m,4).getFullYear()}</span>`;
+ const today=ymd(new Date());const sum=[];
+ const html=DAG.map((dn,i)=>{
+  const d=add(m,i),k=ymd(d),day=S.days[k]||{items:[]},sg=S.sigs[k]||{n:0,mine:false,list:[]};
+  (day.items||[]).forEach(x=>{if(x.type==='toets'||x.type==='mee')sum.push(`<div>${x.type==='toets'?'<b>Toets</b>':'Mee'}: ${esc(x.titel.replace(/^(toets|meebrengen)\s*:?\s*/i,''))} · ${dn.slice(0,2).toLowerCase()} ${d.getDate()}/${d.getMonth()+1}</div>`)});
+  const items=(day.items||[]).map(x=>itemHtml(k,x)).join('')||`<p class="empty">${isT()?'Nog niets ingevuld.':'Niets genoteerd.'}</p>`;
+  const note=day.note?`<div class="note"><span class="pen">${esc(day.note)}</span>${threadHtml(k,'dag')}</div>`:'';
+  const tl=isT()?`<div class="dt"><button data-act="addItem" data-d="${k}">+ Toevoegen</button><button data-act="note" data-d="${k}">${day.note?'Notitie wijzigen':'+ Notitie'}</button></div>`:'';
+  const jt=day.tsig?`<small>${esc(day.tsig.naam||'Leraar')} tekende</small><img alt="Handtekening leraar" src="${esc(day.tsig.beeld)}">${isT()?`<button data-act="tsig" data-d="${k}">Opnieuw tekenen</button>`:''}`
+   :`<small>Leraar</small>${isT()?`<button data-act="tsig" data-d="${k}">Dag aftekenen</button>`:'<span class="empty">Nog niet afgetekend</span>'}`;
+  const ot=isT()?`<small>Ouders</small><span class="ok">${sg.n} getekend</span>${sg.n?`<button data-act="siglist" data-d="${k}">Bekijk</button>`:''}`
+   :sg.mine?`<small>Ouders</small><span class="ok">✓ Getekend${S.kind?' voor '+esc(S.kind):''}</span>`
+   :`<small>Ouders</small><button data-act="psig" data-d="${k}">Gezien, ondertekenen</button>`;
+  return `<article class="day${k===today?' now':''}"><div class="dh"><h3>${dn}</h3><span>${nice(d)}</span></div><div class="items">${items}</div>${note}${tl}<div class="sg"><div>${jt}</div><div>${ot}</div></div></article>`;
+ }).join('');
+ $('#days').innerHTML=html;
+ $('#sum').innerHTML=sum.length?sum.join(''):'';
+}
+function itemHtml(k,x){
+ const v=vak(x.vak),ty=(TYPES.find(t=>t[0]===x.type)||TYPES[0])[1];
+ return `<div class="it" style="--c:${esc(v.c)}"><div class="row"><span class="chip">${esc(v.n)}</span><span class="tag t-${esc(x.type)}">${ty}</span></div>
+ <h4>${esc(x.titel)}</h4>${x.uitleg?`<p>${esc(x.uitleg)}</p>`:''}${x.jc?`<p class="pen">${esc(x.jc)}</p>`:''}
+ ${isT()?`<div class="tools"><button data-act="editItem" data-d="${k}" data-id="${x.id}">Wijzigen</button><button data-act="delItem" data-d="${k}" data-id="${x.id}">Verwijderen</button></div>`:''}
+ ${threadHtml(k,x.id)}</div>`;
+}
+function threadHtml(k,id){
+ const rs=S.reacts.filter(r=>r.datum===k&&r.item===id),key=k+'|'+id,open=S.open[key];
+ const btn=`<div class="tools"><button data-act="thread" data-k="${key}">${open?'Sluiten':(rs.length?`Reacties (${rs.length})`:'Reageren')}</button></div>`;
+ if(!open)return btn;
+ return btn+`<div class="thread">${rs.map(r=>`<div class="rc${r.rol==='leraar'?' jf':''}"><b>${esc(r.naam)}</b><time>${tijd(r.t)}</time>${isT()?` <button class="ghost" style="min-height:28px;padding:0 6px;font-size:13px" data-act="delReact" data-id="${esc(r.id)}">verwijder</button>`:''}<div>${esc(r.tekst)}</div></div>`).join('')}
+ <div class="rf">${isT()?'':`<input data-f="naam" placeholder="Jouw naam, bv. mama van Lotte" value="${esc(S.naam)}" aria-label="Jouw naam">`}<textarea data-f="tekst" placeholder="Schrijf een reactie…" aria-label="Reactie"></textarea><button class="pri" data-act="send" data-d="${k}" data-id="${id}">Plaatsen</button></div></div>`;
+}
+
+/* ======= Instellingen ======= */
+function renderInstel(){
+ const s=S.set,on=new Set(s.vakken||[]);
+ const link=shareLink();
+ $('#instel').innerHTML=`<h2>Instellingen</h2>
+ <div class="card"><h3>Klas</h3><div class="grid3">
+  <div><label for="iKlas">Klas</label><input id="iKlas" value="${esc(s.klas)}" placeholder="2e leerjaar"></div>
+  <div><label for="iSchool">School</label><input id="iSchool" value="${esc(s.school)}"></div>
+  <div><label for="iLer">Naam leraar (bv. Juf Lies)</label><input id="iLer" value="${esc(s.leraar)}"></div></div></div>
+ <div class="card"><h3>Vakken</h3><p class="m">Kies welke vakken in deze klas gebruikt worden. Ingedeeld volgens de leergebieden van het Vlaamse lager onderwijs.</p>
+  <div class="row"><button type="button" data-act="std2">Standaard 2e leerjaar</button><button type="button" data-act="none">Alles uit</button></div>
+  ${GROEPEN.map((g,gi)=>`<div class="grp"><h4>${esc(g.g)}<button type="button" data-act="grpAll" data-g="${gi}">Alles aan</button></h4><div class="vk">${g.v.map(([id,n,c])=>`<label style="--c:${c}"><input type="checkbox" data-vak="${id}" ${on.has(id)?'checked':''}><span class="dot"></span>${esc(n)}</label>`).join('')}</div></div>`).join('')}
+  <div class="grp"><h4>Eigen vakken</h4><div class="vk">${(s.eigen||[]).map(e=>`<label style="--c:${esc(e.c)}"><input type="checkbox" data-vak="${esc(e.id)}" ${on.has(e.id)?'checked':''}><span class="dot"></span>${esc(e.n)} <button type="button" class="ghost" style="min-height:26px;padding:0 4px" data-act="delEigen" data-id="${esc(e.id)}" aria-label="Verwijder ${esc(e.n)}">×</button></label>`).join('')||'<span class="empty">Nog geen eigen vakken.</span>'}</div>
+  <div class="inl" style="margin-top:8px"><input id="eNaam" placeholder="Bv. Schooltuin, Engels, Filosoferen" aria-label="Naam eigen vak"><input id="eKleur" type="color" value="#0f8a8a" style="max-width:64px;padding:4px" aria-label="Kleur"><button type="button" data-act="addEigen">Toevoegen</button></div></div>
+ </div>
+ <div class="row" style="margin-top:16px"><button class="pri" data-act="saveSet">Instellingen opslaan</button></div>
+ <div class="card"><h3>Delen met ouders</h3><div class="share"><div>
+  <p class="m">Stuur deze link naar de ouders (mail, Smartschool, briefje met QR-code). Ouders hoeven geen account te maken.</p>
+  <div class="inl"><input id="lnk" readonly value="${esc(link)}" aria-label="Link voor ouders"><button data-act="copy">Kopieer</button></div>
+  ${DEMO?'<p class="m">In de demo werkt deze link alleen in deze browser. Na de installatie met Google Sheets (zie Verbinding) krijg je een echte deellink.</p>':''}
+ </div><div id="qr"></div></div></div>
+ <div class="card"><h3>Verbinding</h3>
+  <p class="m">${DEMO?'Nu: <b>demo-modus</b>. Alles wordt alleen in deze browser bewaard.':'Verbonden met Google Sheets. Alles wordt gratis bewaard in de spreadsheet van de leraar.'}</p>
+  <label for="api">Web-app-URL van Google Apps Script</label>
+  <div class="inl"><input id="api" value="${esc(API_URL)}" placeholder="https://script.google.com/macros/s/…/exec"><button data-act="saveApi">Verbinden</button></div>
+  <p class="m">Installatie in 5 minuten: zie het bestand <b>INSTALLATIE.md</b> op GitHub.</p></div>`;
+ try{if(window.qrcode&&link){const q=qrcode(0,'M');q.addData(link);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}}catch(e){}
+}
+function shareLink(){const u=new URL(location.href.split('#')[0]);u.search='';if(!CONFIG.API&&API_URL)u.searchParams.set('api',API_URL);u.searchParams.set('k',DEMO?'DEMO':(S.code||'KLASCODE'));return u.toString()}
+
+/* ======= Dialogen ======= */
+const dlg=$('#dlg'),F=$('#dlgF');let onOk=null;
+function open(html,ok){F.innerHTML=`<div>${html}</div><p class="err" id="dErr"></p><div class="btns"><button type="button" data-act="close">Annuleren</button><button type="submit" class="pri" id="dOk">${ok.label||'Opslaan'}</button></div>`;onOk=ok.fn;dlg.showModal();setTimeout(()=>{const f=F.querySelector('input:not([type=hidden]),textarea');if(f&&!f.value)f.focus()},50)}
+F.addEventListener('submit',async e=>{e.preventDefault();if(!onOk)return;const b=$('#dOk');b.disabled=true;try{const err=await onOk();if(err){$('#dErr').textContent=err}else dlg.close()}finally{b.disabled=false}});
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2600)}
+function pad(cv){const ctx=cv.getContext('2d');let dr=false,has=false,last;
+ const fit=()=>{const r=cv.getBoundingClientRect(),k=2;cv.width=Math.max(1,r.width*k);cv.height=Math.max(1,r.height*k);ctx.setTransform(k,0,0,k,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,r.width,r.height);ctx.lineWidth=2.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1d2340';has=false};
+ const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ cv.onpointerdown=e=>{e.preventDefault();dr=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}last=pt(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(last[0]+.1,last[1]+.1);ctx.stroke();has=true};
+ cv.onpointermove=e=>{if(!dr)return;const p=pt(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();last=p};
+ cv.onpointerup=cv.onpointercancel=()=>{dr=false};
+ return{fit,has:()=>has,url:()=>{const o=document.createElement('canvas');o.width=300;o.height=Math.round(300*cv.height/cv.width);const c=o.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,o.width,o.height);c.drawImage(cv,0,0,o.width,o.height);return o.toDataURL('image/png')}}}
+function sigDialog(title,fields,save){
+ open(`<h3>${title}</h3>${fields}<label>Teken hieronder met je vinger of muis</label><canvas class="pad" id="pad"></canvas><div class="row" style="margin-top:6px"><button type="button" id="padClr">Wissen</button></div>`,{label:'Ondertekenen',fn:async()=>{if(!P.has())return'Zet eerst je handtekening.';return save(P.url())}});
+ const P=pad($('#pad'));requestAnimationFrame(()=>P.fit());$('#padClr').onclick=()=>P.fit();
+}
+async function act(r,msg){if(!r.ok){toast(r.err||'Er ging iets mis');return r.err||'Er ging iets mis'}if(msg)toast(msg);await load()}
+function dayOf(k){return JSON.parse(JSON.stringify(S.days[k]||{items:[],note:'',tsig:null}))}
+function itemForm(k,x){
+ const on=(S.set.vakken||[]).filter(id=>ALLV[id]||(S.set.eigen||[]).some(e=>e.id===id));
+ if(x&&!on.includes(x.vak))on.unshift(x.vak);
+ open(`<h3>${x?'Item wijzigen':'Toevoegen'} · ${DAG[(pd(k).getDay()+6)%7]} ${nice(pd(k))}</h3>
+ <label for="fV">Vak</label><select id="fV">${on.map(id=>`<option value="${esc(id)}" ${x&&x.vak===id?'selected':''}>${esc(vak(id).n)}</option>`).join('')}</select>
+ <label for="fT">Soort</label><select id="fT">${TYPES.map(([id,n])=>`<option value="${id}" ${x&&x.type===id?'selected':''}>${n}</option>`).join('')}</select>
+ <label for="fTi">Titel</label><input id="fTi" maxlength="120" value="${esc(x?.titel)}" placeholder="Bv. Tafel van 3 oefenen" required>
+ <label for="fU">Uitleg</label><textarea id="fU" rows="2" maxlength="600">${esc(x?.uitleg)}</textarea>
+ <label for="fJ">Commentaar van de leraar (in rode pen)</label><textarea id="fJ" rows="2" maxlength="400">${esc(x?.jc)}</textarea>`,
+ {fn:async()=>{const titel=$('#fTi').value.trim();if(!titel)return'Geef een titel.';const day=dayOf(k);day.items=day.items||[];
+  const n={id:x?x.id:uid(),vak:$('#fV').value,type:$('#fT').value,titel,uitleg:$('#fU').value.trim(),jc:$('#fJ').value.trim()};
+  if(x)day.items=day.items.map(i=>i.id===x.id?n:i);else day.items.push(n);
+  return act(await call('saveDay',{datum:k,day}),'Opgeslagen')}});
+}
+
+/* ======= Klikken ======= */
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,k=b.dataset.d;
+ if(a==='close'){dlg.close();return}
+ if(a==='prev'||a==='next'){S.week=add(S.week,a==='prev'?-7:7);S.open={};return load()}
+ if(a==='today'){S.week=monday(new Date());return load()}
+ if(a==='view'){S.view=b.dataset.v;render();scrollTo(0,0);return}
+ if(a==='login')return open(`<h3>Aanmelden als leraar</h3><label for="pin">Pincode</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">`,{label:'Aanmelden',fn:async()=>{const pin=$('#pin').value.trim();const old=S.pin;S.pin=pin;const r=await call('login');if(!r.ok){S.pin=old;return r.err||'Verkeerde pincode'}SS.set('ka-pin',pin);toast('Aangemeld');await load()}});
+ if(a==='logout'){S.pin=null;SS.set('ka-pin',null);S.view='week';S.leraar=false;return load()}
+ if(a==='addItem')return itemForm(k);
+ if(a==='editItem')return itemForm(k,(S.days[k].items||[]).find(i=>i.id===b.dataset.id));
+ if(a==='delItem')return open(`<h3>Item verwijderen?</h3><p>Dit verwijdert het item en kan niet ongedaan gemaakt worden.</p>`,{label:'Verwijderen',fn:async()=>{const day=dayOf(k);day.items=day.items.filter(i=>i.id!==b.dataset.id);return act(await call('saveDay',{datum:k,day}),'Verwijderd')}});
+ if(a==='note'){const day=dayOf(k);return open(`<h3>Notitie voor ${nice(pd(k))}</h3><label for="nT">Notitie (verschijnt in rode pen)</label><textarea id="nT" rows="4" maxlength="600">${esc(day.note)}</textarea>`,{fn:async()=>{day.note=$('#nT').value.trim();return act(await call('saveDay',{datum:k,day}),'Opgeslagen')}})}
+ if(a==='tsig')return sigDialog(`Dag aftekenen · ${nice(pd(k))}`,`<label for="tN">Naam</label><input id="tN" value="${esc(S.set.leraar||'')}">`,async url=>{const day=dayOf(k);day.items=day.items||[];day.tsig={naam:$('#tN').value.trim()||'Leraar',beeld:url,t:Date.now()};return act(await call('saveDay',{datum:k,day}),'Dag afgetekend')});
+ if(a==='psig')return sigDialog(`Gezien voor ${DAG[(pd(k).getDay()+6)%7].toLowerCase()} ${nice(pd(k))}`,`<label for="sK">Naam van je kind</label><input id="sK" value="${esc(S.kind)}" autocomplete="off"><label for="sO">Jouw naam</label><input id="sO" value="${esc(S.naam)}" placeholder="Bv. mama van Lotte">`,async url=>{const kind=$('#sK').value.trim(),ouder=$('#sO').value.trim();if(!kind)return'Vul de naam van je kind in.';S.kind=kind;LS.set('ka-kind',kind);if(ouder){S.naam=ouder;LS.set('ka-naam',ouder)}return act(await call('sign',{datum:k,kind,ouder,beeld:url}),'Bedankt, ondertekend!')});
+ if(a==='siglist'){const l=(S.sigs[k]||{}).list||[];return open(`<h3>Handtekeningen ouders · ${nice(pd(k))}</h3><p class="m">${l.length} ouders tekenden.</p><div class="sl">${l.sort((x,y)=>x.kind.localeCompare(y.kind)).map(s=>`<div><span><b>${esc(s.kind)}</b> <small>${esc(s.ouder)} · ${tijd(s.t)}</small></span><button type="button" class="ghost" data-act="delSig" data-id="${esc(s.id)}">Wissen</button><img alt="Handtekening" src="${esc(s.beeld)}"></div>`).join('')}</div>`,{label:'Sluiten',fn:async()=>{}})}
+ if(a==='delSig'){const r=await call('delSig',{id:b.dataset.id});dlg.close();return act(r,'Handtekening gewist')}
+ if(a==='thread'){S.open[b.dataset.k]=!S.open[b.dataset.k];return render()}
+ if(a==='send'){const box=b.closest('.rf'),tekst=box.querySelector('[data-f=tekst]').value.trim(),ni=box.querySelector('[data-f=naam]');
+  const naam=isT()?(S.set.leraar||'Leraar'):(ni.value.trim());if(!tekst)return toast('Schrijf eerst een reactie');if(!naam){ni.focus();return toast('Vul je naam in')}
+  if(!isT()){S.naam=naam;LS.set('ka-naam',naam)}b.disabled=true;return act(await call('react',{datum:k,item:b.dataset.id,naam,tekst}),'Reactie geplaatst')}
+ if(a==='delReact')return act(await call('delReact',{id:b.dataset.id}),'Reactie verwijderd');
+ if(a==='std2'||a==='none'){document.querySelectorAll('[data-vak]').forEach(c=>c.checked=a==='std2'&&STD2.includes(c.dataset.vak));return}
+ if(a==='grpAll'){GROEPEN[b.dataset.g].v.forEach(([id])=>{const c=document.querySelector(`[data-vak="${id}"]`);if(c)c.checked=true});return}
+ if(a==='addEigen'){const n=$('#eNaam').value.trim();if(!n)return toast('Geef een naam');collect();S.set.eigen=[...(S.set.eigen||[]),{id:'e'+uid(),n,c:$('#eKleur').value}];S.set.vakken=[...(S.set.vakken||[]),S.set.eigen.at(-1).id];return renderInstel()}
+ if(a==='delEigen'){e.preventDefault();collect();S.set.eigen=(S.set.eigen||[]).filter(x=>x.id!==b.dataset.id);S.set.vakken=S.set.vakken.filter(x=>x!==b.dataset.id);return renderInstel()}
+ if(a==='saveSet'){collect();return act(await call('saveSettings',{settings:S.set}),'Instellingen opgeslagen')}
+ if(a==='copy'){try{await navigator.clipboard.writeText($('#lnk').value);toast('Link gekopieerd')}catch(x){$('#lnk').select();toast('Selecteer en kopieer de link')}return}
+ if(a==='saveApi'){const v=$('#api').value.trim();LS.set('ka-api',v||null);toast(v?'Verbinden…':'Terug naar demo');setTimeout(()=>{const u=new URL(location.href);u.searchParams.delete('api');location.href=u.toString()},600)}
+});
+function collect(){if(!$('#iKlas'))return;S.set={...S.set,klas:$('#iKlas').value.trim(),school:$('#iSchool').value.trim(),leraar:$('#iLer').value.trim(),vakken:[...document.querySelectorAll('[data-vak]:checked')].map(c=>c.dataset.vak)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open&&S.view==='week')load()});
+load();
+}
+</script>
+</body>
+</html>
