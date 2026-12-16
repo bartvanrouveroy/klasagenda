@@ -194,7 +194,7 @@ if(qp.get('k'))LS.set('ka-code',qp.get('k'));
 
 function squiggle(seed){const c=document.createElement('canvas');c.width=300;c.height=100;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,100);x.strokeStyle='#1d2340';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(20,60);for(let i=0;i<12;i++){x.bezierCurveTo(30+i*20,10+((i*seed)%5)*8,40+i*20,90-((i+seed)%4)*10,45+i*20,55)}x.stroke();return c.toDataURL('image/png')}
 const Demo={
- key:'klasagenda-demo-v2',db:null,
+ key:'klasagenda-demo-v3',db:null,
  init(){try{this.db=JSON.parse(LS.get(this.key))}catch(e){}if(!this.db||!this.db.days)this.db=this.seed();this.save()},
  save(){LS.set(this.key,JSON.stringify(this.db))},
  seed(){
@@ -225,11 +225,11 @@ function handle(a,p,T,P,db){
   return{ok:true,leraar:T,settings:db.settings,days,sigs,reacts:db.reacts.filter(r=>r.datum>=p.from&&r.datum<=p.to)};
  }
  if(a==='react'){const tekst=String(p.tekst||'').trim().slice(0,1000);if(!tekst)return{ok:false,err:'Lege reactie'};db.reacts.push({id:uid(),datum:p.datum,item:p.item,naam:String(p.naam||'').slice(0,80)||'Ouder',tekst,t:Date.now(),rol:T?'leraar':'ouder'});return{ok:true}}
- if(a==='sign'&&p.datum<ymd(new Date()))return{ok:false,err:'Ondertekenen kan niet meer: deze dag is voorbij.'};
+ if(a==='sign'&&p.datum>ymd(new Date()))return{ok:false,err:'Ondertekenen kan pas op de dag zelf.'};
  if(a==='sign'){const kind=String(p.kind||'').trim().slice(0,60);if(!kind||!p.beeld)return{ok:false,err:'Naam en handtekening nodig'};if(String(p.beeld).length>45000)return{ok:false,err:'Handtekening te groot'};
   db.sigs=db.sigs.filter(s=>!(s.datum===p.datum&&s.kind.toLowerCase()===kind.toLowerCase()));db.sigs.push({id:uid(),datum:p.datum,kind,ouder:String(p.ouder||'').slice(0,80),beeld:p.beeld,t:Date.now()});return{ok:true}}
  if(!T)return{ok:false,err:'Enkel de leraar kan dit doen'};
- if(a==='saveDay'){const o=(db.days[p.datum]||{}).tsig,n=(p.day||{}).tsig;if(p.datum<ymd(new Date())&&JSON.stringify(o||null)!==JSON.stringify(n||null))return{ok:false,err:'Aftekenen kan niet meer: deze dag is voorbij.'};db.days[p.datum]=p.day;return{ok:true}}
+ if(a==='saveDay'){const o=(db.days[p.datum]||{}).tsig,n=(p.day||{}).tsig;if(p.datum>ymd(new Date())&&JSON.stringify(o||null)!==JSON.stringify(n||null))return{ok:false,err:'Aftekenen kan pas op de dag zelf.'};db.days[p.datum]=p.day;return{ok:true}}
  if(a==='saveSettings'){db.settings=p.settings;return{ok:true}}
  if(a==='delReact'){db.reacts=db.reacts.filter(r=>r.id!==p.id);return{ok:true}}
  if(a==='delSig'){db.sigs=db.sigs.filter(s=>s.id!==p.id);return{ok:true}}
@@ -275,13 +275,13 @@ function render(){
   const items=(day.items||[]).map(x=>itemHtml(k,x)).join('')||`<p class="empty">${isT()?'Nog niets ingevuld.':'Niets genoteerd.'}</p>`;
   const note=day.note?`<div class="note"><span class="pen">${esc(day.note)}</span>${threadHtml(k,'dag')}</div>`:'';
   const tl=isT()?`<div class="dt"><button data-act="addItem" data-d="${k}">+ Toevoegen</button><button data-act="note" data-d="${k}">${day.note?'Notitie wijzigen':'+ Notitie'}</button></div>`:'';
-  const past=k<today,dicht='<span class="dicht">Termijn verstreken</span>';
-  const jt=day.tsig?`<small>${esc(day.tsig.naam||'Leraar')}</small><img alt="Handtekening leraar" src="${esc(day.tsig.beeld)}"><span class="when">Getekend op ${tijd(day.tsig.t)}</span>${isT()&&!past?`<button data-act="tsig" data-d="${k}">Opnieuw tekenen</button>`:''}`
-   :`<small>Leraar</small>${past?'<span class="dicht">Niet afgetekend</span>':isT()?`<button data-act="tsig" data-d="${k}">Dag aftekenen</button>`:'<span class="empty">Nog niet afgetekend</span>'}`;
+  const fut=k>today,dicht='<span class="when">Tekenen kan vanaf deze dag</span>';
+  const jt=day.tsig?`<small>${esc(day.tsig.naam||'Leraar')}</small><img alt="Handtekening leraar" src="${esc(day.tsig.beeld)}"><span class="when">Getekend op ${tijd(day.tsig.t)}</span>${isT()&&!fut?`<button data-act="tsig" data-d="${k}">Opnieuw tekenen</button>`:''}`
+   :`<small>Leraar</small>${fut?(isT()?dicht:'<span class="empty">Nog niet afgetekend</span>'):isT()?`<button data-act="tsig" data-d="${k}">Dag aftekenen</button>`:'<span class="empty">Nog niet afgetekend</span>'}`;
   const mine=sg.mine;
-  const ot=isT()?`<small>Ouders</small><span class="ok">${sg.n} getekend</span>${past?'<span class="when">Tekenen gesloten</span>':''}`
+  const ot=isT()?`<small>Ouders</small><span class="ok">${sg.n} getekend</span>`
    :mine?`<small>${esc(mine.ouder||('Ouder van '+mine.kind))}</small><img alt="Jouw handtekening" src="${esc(mine.beeld)}"><span class="when">Getekend op ${tijd(mine.t)}</span>`
-   :`<small>Ouders</small>${past?dicht:`<button data-act="psig" data-d="${k}">Gezien, ondertekenen</button>`}`;
+   :`<small>Ouders</small>${fut?dicht:`<button data-act="psig" data-d="${k}">Gezien, ondertekenen</button>`}`;
   const lijst=isT()&&sg.n?`<div class="sgl">${[...sg.list].sort((x,y)=>x.kind.localeCompare(y.kind)).map(s=>`<figure><img alt="Handtekening ${esc(s.kind)}" src="${esc(s.beeld)}"><figcaption><b>${esc(s.kind)}</b>${esc(s.ouder)}<br>${tijd(s.t)}</figcaption></figure>`).join('')}</div><div class="dt"><button data-act="siglist" data-d="${k}">Handtekeningen beheren</button></div>`:'';
   return `<article class="day${k===today?' now':''}"><div class="dh"><h3>${dn}</h3><span>${nice(d)}</span></div><div class="items">${items}</div>${note}${tl}<div class="sg"><div>${jt}</div><div>${ot}</div></div>${lijst}</article>`;
  }).join('');

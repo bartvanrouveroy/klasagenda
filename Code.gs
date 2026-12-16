@@ -114,7 +114,7 @@ function handle(p) {
   }
 
   if (a === 'sign') {
-    if (String(p.datum) < today_()) return { ok: false, err: 'Ondertekenen kan niet meer: deze dag is voorbij.' };
+    if (String(p.datum) > today_()) return { ok: false, err: 'Ondertekenen kan pas op de dag zelf.' };
     const kind = String(p.kind || '').trim().slice(0, 60), beeld = String(p.beeld || '');
     if (!kind || !beeld) return { ok: false, err: 'Naam en handtekening nodig' };
     if (beeld.length > 45000 || beeld.indexOf('data:image/png;base64,') !== 0) return { ok: false, err: 'Ongeldige handtekening' };
@@ -130,10 +130,10 @@ function handle(p) {
 
   if (a === 'saveDay') {
     const datum = String(p.datum), day = p.day || { items: [] };
-    if (datum < today_()) {
+    if (datum > today_()) {
       const oud = getDay_(datum);
       if (JSON.stringify((oud && oud.tsig) || null) !== JSON.stringify(day.tsig || null))
-        return { ok: false, err: 'Aftekenen kan niet meer: deze dag is voorbij.' };
+        return { ok: false, err: 'Aftekenen kan pas op de dag zelf.' };
     }
     setDay_(datum, day);
     return { ok: true };
