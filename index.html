@@ -163,8 +163,8 @@ dialog::backdrop{background:#1d234099}
 <script>
 {
 /* ======= INSTELLING: plak hier de URL van je Google Apps Script (zie README). Leeg = demo-modus ======= */
-const CONFIG={API:''};
-const VERSIE='2026-12-17.2';
+const CONFIG={API:'https://script.google.com/macros/s/AKfycbyw3VtmCl_sOF3r1-vl-1AD8vkJAn0Fdfa1bO1YXMwnNfxknIfXsjuykcWUWOEkuqU-/exec'};
+const VERSIE='2026-12-17.3';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -237,7 +237,7 @@ function handle(a,p,T,P,db){
  if(a==='load'){
   const days={},sigs={};for(const k in db.days)if(k>=p.from&&k<=p.to)days[k]=db.days[k];
   for(const s of db.sigs){if(s.datum<p.from||s.datum>p.to)continue;const o=sigs[s.datum]||(sigs[s.datum]={n:0,mine:false,list:[]});o.n++;if(p.kind&&s.kind.toLowerCase()===String(p.kind).toLowerCase())o.mine={kind:s.kind,ouder:s.ouder,beeld:s.beeld,t:s.t};if(T)o.list.push(s)}
-  const st={...db.settings};if(!T)delete st.leerlingen;return{ok:true,leraar:T,settings:st,days,sigs,reacts:db.reacts.filter(r=>r.datum>=p.from&&r.datum<=p.to)};
+  const st={...db.settings};if(!T)delete st.leerlingen;return{ok:true,leraar:T,code:T?db.code:undefined,settings:st,days,sigs,reacts:db.reacts.filter(r=>r.datum>=p.from&&r.datum<=p.to)};
  }
  if(a==='react'){const tekst=String(p.tekst||'').trim().slice(0,1000);if(!tekst)return{ok:false,err:'Lege reactie'};db.reacts.push({id:uid(),datum:p.datum,item:p.item,naam:String(p.naam||'').slice(0,80)||'Ouder',tekst,t:Date.now(),rol:T?'leraar':'ouder'});return{ok:true}}
  if(a==='sign'&&p.datum>ymd(new Date()))return{ok:false,err:'Ondertekenen kan pas op de dag zelf.'};
@@ -264,7 +264,7 @@ async function load(){
  const from=ymd(S.week),to=ymd(add(S.week,4));
  const r=await call('load',{from,to,kind:S.kind});
  if(!r.ok){$('#days').innerHTML=`<p class="empty">${esc(r.err)}</p>`;if(S.pin&&!r.leraar){}return}
- S.leraar=r.leraar;if(S.pin&&!r.leraar){S.pin=null;SS.set('ka-pin',null)}
+ S.leraar=r.leraar;if(r.leraar&&r.code){S.code=r.code;LS.set('ka-code',r.code)}if(S.pin&&!r.leraar){S.pin=null;SS.set('ka-pin',null)}
  S.set=r.settings||{};S.days=r.days||{};S.reacts=r.reacts||[];S.sigs=r.sigs||{};
  render();
 }

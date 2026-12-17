@@ -103,7 +103,7 @@ function handle(p) {
       if (T) o.list.push({ id: r[0], datum: d, kind: r[2], ouder: r[3], beeld: r[4], t: r[5] });
     });
     const st = getSettings_(); if (!T) delete st.leerlingen;
-    return { ok: true, leraar: T, settings: st, days, sigs, reacts };
+    return { ok: true, leraar: T, settings: st, days, sigs, reacts, code: T ? OUDER_CODE : undefined };
   }
 
   if (a === 'react') {
