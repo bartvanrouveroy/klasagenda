@@ -10,6 +10,7 @@ De app zelf staat gratis op GitHub Pages. De gegevens (agenda, reacties, handtek
    - `LERAAR_PIN`: de geheime pincode om de agenda in te vullen.
    - `OUDER_CODE`: een code voor de ouderlink, bv. `tuimelaar2b`.
 5. Klik op **Opslaan**.
+   Krijg je later de fout *getSheetByName*? Dan is het script niet aan de spreadsheet gekoppeld. Vul dan bij `SHEET_ID` het ID van de spreadsheet in. Dat is het lange stuk in de URL tussen `/d/` en `/edit`.
 
 ## 2. Publiceren als web-app
 1. Kies **Implementeren → Nieuwe implementatie**. Klik op het tandwiel en kies **Web-app**.

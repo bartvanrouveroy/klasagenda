@@ -10,6 +10,7 @@
  */
 const LERAAR_PIN = '1234';      // geheime pincode voor de leraar – VERANDER DIT
 const OUDER_CODE = 'klas2b';    // code in de link voor de ouders – VERANDER DIT
+const SHEET_ID = '';            // optioneel: ID van de spreadsheet (uit de URL) als het script er niet aan gekoppeld is
 
 const STD_VAKKEN = ['lezen','taal','spelling','schrijven','wis','tafels','wt','mm','verkeer','lo','zwem','muz','rk','zed','alg','bib','uitstap','feest'];
 
@@ -37,7 +38,7 @@ function out(o) {
 
 /* ---------- opslag ---------- */
 function sheet_(name, header) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SHEET_ID);
   let sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(header); sh.setFrozenRows(1); }
   return sh;
