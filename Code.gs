@@ -53,7 +53,7 @@ function getSettings_() {
   const sh = sheet_('Instellingen', ['json']);
   const v = sh.getLastRow() >= 2 ? sh.getRange(2, 1).getValue() : '';
   try { if (v) return JSON.parse(v); } catch (x) {}
-  return { klas: '2e leerjaar', school: '', leraar: '', vakken: STD_VAKKEN, eigen: [] };
+  return { klas: '2e leerjaar', school: '', leraar: '', vakken: STD_VAKKEN, eigen: [], leerlingen: [] };
 }
 function setSettings_(s) {
   const sh = sheet_('Instellingen', ['json']);
@@ -102,7 +102,8 @@ function handle(p) {
       if (kind && String(r[2]).toLowerCase() === kind) o.mine = { kind: r[2], ouder: r[3], beeld: r[4], t: r[5] };
       if (T) o.list.push({ id: r[0], datum: d, kind: r[2], ouder: r[3], beeld: r[4], t: r[5] });
     });
-    return { ok: true, leraar: T, settings: getSettings_(), days, sigs, reacts };
+    const st = getSettings_(); if (!T) delete st.leerlingen;
+    return { ok: true, leraar: T, settings: st, days, sigs, reacts };
   }
 
   if (a === 'react') {

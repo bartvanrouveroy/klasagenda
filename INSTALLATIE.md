@@ -22,7 +22,7 @@ Er zijn twee manieren:
 - **Eenvoudig:** open de Klasagenda, meld je aan als leraar en ga naar **Instellingen → Verbinding**. Plak daar de URL en klik op **Verbinden**.
 - **Vast:** vul de URL in bij `CONFIG.API` bovenaan `index.html`. Zo is de deellink korter.
 
-Meld je daarna aan met je pincode en kies onder **Instellingen** de vakken van je klas.
+Meld je daarna aan met je pincode. Vul onder **Instellingen** de namen van je leerlingen in (één per lijn) en kies de vakken van je klas.
 
 ## 4. Delen met de ouders
 Bij **Instellingen → Delen met ouders** vind je de link en een QR-code. Die stuur je naar de ouders, bijvoorbeeld via mail, Smartschool of een briefje in de boekentas.
@@ -33,6 +33,7 @@ Ouders hoeven geen account te maken. Ze kunnen:
 
 ## Goed om te weten
 - **Privacy:** reacties zijn zichtbaar voor alle ouders met de link. Alle handtekeningen ziet alleen de leraar. Ouders zien enkel hun eigen handtekening.
+- **Leerlingenlijst:** alleen de leraar ziet ze. In het weekoverzicht zie je per kind en per dag ✓ (getekend) of ✗ (nog niet). Elke dag toont ook wie nog moet tekenen.
 - **Termijn:** ondertekenen (ouders) en aftekenen (leraar) kan vanaf de dag zelf (Belgische tijd), ook later nog voor voorbije dagen, maar niet vooraf. Bij elke handtekening staan de datum en het uur.
 - De pincode en de oudercode staan enkel in het script. Na een wijziging kies je **Implementeren → Implementaties beheren → bewerken → Nieuwe versie**.
 - Google Apps Script is gratis. Voor één klas blijf je ruim onder de gratis limieten.

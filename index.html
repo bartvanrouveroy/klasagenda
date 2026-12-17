@@ -101,10 +101,21 @@ main{padding-bottom:60px}
 .sgl{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;padding:10px 12px;border-top:2px dashed var(--line);max-height:330px;overflow:auto}
 .sgl figure{margin:0}.sgl img{width:100%;height:44px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid var(--line)}
 .sgl figcaption b{display:block;color:var(--ink);font-size:14px}
+.chk{border-top:2px dashed var(--line);padding:8px 12px}.chk summary{cursor:pointer;font-weight:700;min-height:32px}.chk .nog{color:var(--red)}
+.lbl{font-weight:800;font-size:13px;color:var(--mut);margin:8px 0 4px}
+.nogl{display:flex;flex-wrap:wrap;gap:6px}.nogl span{border:2px solid var(--red);color:var(--red);border-radius:99px;padding:1px 10px;font-weight:700;font-size:14px}
+.chk .sgl{padding:0;border:0}
+.ovz{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:12px}
+.ovh{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}.ovh h3{font-size:20px}.ovh button{min-height:40px;font-size:14px}
+.ovt{border-collapse:collapse;width:100%;margin-top:8px;font-size:15px}.ovt th,.ovt td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:center}
+.ovt th:first-child,.ovt td:first-child{text-align:start;font-weight:700}.ovt tfoot td{font-weight:800;font-size:13px;color:var(--mut);border:0}
+.ovt .c1{color:light-dark(#11865c,#5fe0a8);font-weight:900}.ovt .c0{color:var(--red);font-weight:900;background:color-mix(in srgb,var(--red) 8%,transparent)}.ovt .c2{color:var(--mut)}
+.ovz .scroll{max-height:420px;overflow:auto}button.lnk{border:0;background:none;padding:0;min-height:0;color:var(--blue);text-decoration:underline;font-weight:700}
 .sg button{width:100%;margin-top:4px;min-height:40px;font-size:14px;border-color:var(--blue);color:var(--blue)}
 </style>
 <main class="wrap" id="app">
   <div class="sum" id="sum"></div>
+  <div id="ovz"></div>
   <div class="days" id="days"><p class="empty">Agenda laden…</p></div>
 </main>
 
@@ -165,6 +176,7 @@ const DAG=['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag'];
 const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 const nice=d=>`${d.getDate()} ${MND[d.getMonth()]}`;
 const tijd=t=>{const d=new Date(Number(t));return isNaN(d)?'':`${d.getDate()} ${MND[d.getMonth()]} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* Vakken volgens de leergebieden van het Vlaamse lager onderwijs (decreet basisonderwijs, minimumdoelen 2025) + gangbare vaknamen uit de lessentabellen */
@@ -194,7 +206,7 @@ if(qp.get('k'))LS.set('ka-code',qp.get('k'));
 
 function squiggle(seed){const c=document.createElement('canvas');c.width=300;c.height=100;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,100);x.strokeStyle='#1d2340';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(20,60);for(let i=0;i<12;i++){x.bezierCurveTo(30+i*20,10+((i*seed)%5)*8,40+i*20,90-((i+seed)%4)*10,45+i*20,55)}x.stroke();return c.toDataURL('image/png')}
 const Demo={
- key:'klasagenda-demo-v3',db:null,
+ key:'klasagenda-demo-v4',db:null,
  init(){try{this.db=JSON.parse(LS.get(this.key))}catch(e){}if(!this.db||!this.db.days)this.db=this.seed();this.save()},
  save(){LS.set(this.key,JSON.stringify(this.db))},
  seed(){
@@ -210,7 +222,7 @@ const Demo={
   };
   const kids=['Lotte','Noah','Mila','Lucas','Ella','Finn','Nora','Ward','Lina','Jules','Fien','Vic'];
   const sg=[];kids.forEach((k,i)=>{sg.push({id:uid(),datum:d(0),kind:k,ouder:'Ouder van '+k,beeld:squiggle(i),t:at(0,17,10+i*4)});if(i<7)sg.push({id:uid(),datum:d(1),kind:k,ouder:'Ouder van '+k,beeld:squiggle(i+2),t:at(1,18,5+i*6)})});
-  return{settings:{klas:'2e leerjaar',school:'Basisschool (voorbeeld)',leraar:'Juf',vakken:STD2,eigen:[]},days,
+  return{settings:{klas:'2e leerjaar',school:'Basisschool (voorbeeld)',leraar:'Juf',vakken:STD2,eigen:[],leerlingen:[...kids,'Mats','Louise','Arthur','Lena','Bas','Roos','Kobe','Elise'].sort()},days,
    reacts:[{id:uid(),datum:d(0),item:tafel.id,naam:'Mama van Lotte',tekst:'Is werkblad 12 voor morgen of voor vrijdag?',t,rol:'ouder'},{id:uid(),datum:d(0),item:tafel.id,naam:'Juf',tekst:'Voor vrijdag, geen haast!',t,rol:'leraar'}],sigs:sg,pin:'1234',code:'DEMO'};
  },
  async call(a,p){const db=this.db,T=p.pin===db.pin,P=true;const r=handle(a,p,T,P,db);this.save();return JSON.parse(JSON.stringify(r))}
@@ -222,7 +234,7 @@ function handle(a,p,T,P,db){
  if(a==='load'){
   const days={},sigs={};for(const k in db.days)if(k>=p.from&&k<=p.to)days[k]=db.days[k];
   for(const s of db.sigs){if(s.datum<p.from||s.datum>p.to)continue;const o=sigs[s.datum]||(sigs[s.datum]={n:0,mine:false,list:[]});o.n++;if(p.kind&&s.kind.toLowerCase()===String(p.kind).toLowerCase())o.mine={kind:s.kind,ouder:s.ouder,beeld:s.beeld,t:s.t};if(T)o.list.push(s)}
-  return{ok:true,leraar:T,settings:db.settings,days,sigs,reacts:db.reacts.filter(r=>r.datum>=p.from&&r.datum<=p.to)};
+  const st={...db.settings};if(!T)delete st.leerlingen;return{ok:true,leraar:T,settings:st,days,sigs,reacts:db.reacts.filter(r=>r.datum>=p.from&&r.datum<=p.to)};
  }
  if(a==='react'){const tekst=String(p.tekst||'').trim().slice(0,1000);if(!tekst)return{ok:false,err:'Lege reactie'};db.reacts.push({id:uid(),datum:p.datum,item:p.item,naam:String(p.naam||'').slice(0,80)||'Ouder',tekst,t:Date.now(),rol:T?'leraar':'ouder'});return{ok:true}}
  if(a==='sign'&&p.datum>ymd(new Date()))return{ok:false,err:'Ondertekenen kan pas op de dag zelf.'};
@@ -275,18 +287,40 @@ function render(){
   const items=(day.items||[]).map(x=>itemHtml(k,x)).join('')||`<p class="empty">${isT()?'Nog niets ingevuld.':'Niets genoteerd.'}</p>`;
   const note=day.note?`<div class="note"><span class="pen">${esc(day.note)}</span>${threadHtml(k,'dag')}</div>`:'';
   const tl=isT()?`<div class="dt"><button data-act="addItem" data-d="${k}">+ Toevoegen</button><button data-act="note" data-d="${k}">${day.note?'Notitie wijzigen':'+ Notitie'}</button></div>`:'';
+  const LL=S.set.leerlingen||[];
   const fut=k>today,dicht='<span class="when">Tekenen kan vanaf deze dag</span>';
   const jt=day.tsig?`<small>${esc(day.tsig.naam||'Leraar')}</small><img alt="Handtekening leraar" src="${esc(day.tsig.beeld)}"><span class="when">Getekend op ${tijd(day.tsig.t)}</span>${isT()&&!fut?`<button data-act="tsig" data-d="${k}">Opnieuw tekenen</button>`:''}`
    :`<small>Leraar</small>${fut?(isT()?dicht:'<span class="empty">Nog niet afgetekend</span>'):isT()?`<button data-act="tsig" data-d="${k}">Dag aftekenen</button>`:'<span class="empty">Nog niet afgetekend</span>'}`;
   const mine=sg.mine;
-  const ot=isT()?`<small>Ouders</small><span class="ok">${sg.n} getekend</span>`
+  const ot=isT()?`<small>Ouders</small><span class="ok">${LL.length?`${LL.filter(n=>sg.list.some(x=>norm(x.kind)===norm(n))).length}/${LL.length}`:sg.n} getekend</span>`
    :mine?`<small>${esc(mine.ouder||('Ouder van '+mine.kind))}</small><img alt="Jouw handtekening" src="${esc(mine.beeld)}"><span class="when">Getekend op ${tijd(mine.t)}</span>`
    :`<small>Ouders</small>${fut?dicht:`<button data-act="psig" data-d="${k}">Gezien, ondertekenen</button>`}`;
-  const lijst=isT()&&sg.n?`<div class="sgl">${[...sg.list].sort((x,y)=>x.kind.localeCompare(y.kind)).map(s=>`<figure><img alt="Handtekening ${esc(s.kind)}" src="${esc(s.beeld)}"><figcaption><b>${esc(s.kind)}</b>${esc(s.ouder)}<br>${tijd(s.t)}</figcaption></figure>`).join('')}</div><div class="dt"><button data-act="siglist" data-d="${k}">Handtekeningen beheren</button></div>`:'';
+  let lijst='';
+  if(isT()&&LL.length){const by={};sg.list.forEach(x=>by[norm(x.kind)]=x);const ok=LL.filter(n=>by[norm(n)]),nog=LL.filter(n=>!by[norm(n)]),los=sg.list.filter(x=>!LL.some(n=>norm(n)===norm(x.kind)));
+   lijst=`<details class="chk"${fut?'':' open'}><summary>Ouders: <b>${ok.length}/${LL.length}</b> getekend${nog.length&&!fut?` · <span class="nog">${nog.length} nog niet</span>`:''}</summary>
+   ${fut?'<p class="when">Tekenen kan vanaf deze dag.</p>':`${nog.length?`<p class="lbl">Nog niet getekend</p><div class="nogl">${nog.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:'<p class="ok">Alle ouders tekenden!</p>'}
+   ${ok.length?`<p class="lbl">Getekend</p><div class="sgl">${ok.map(n=>{const x=by[norm(n)];return`<figure><img alt="Handtekening ${esc(n)}" src="${esc(x.beeld)}"><figcaption><b>${esc(n)}</b>${esc(x.ouder)}<br>${tijd(x.t)}</figcaption></figure>`}).join('')}</div>`:''}
+   ${los.length?`<p class="lbl">Niet gevonden in de leerlingenlijst</p><div class="sgl">${los.map(x=>`<figure><img alt="Handtekening ${esc(x.kind)}" src="${esc(x.beeld)}"><figcaption><b>${esc(x.kind)}</b>${esc(x.ouder)}<br>${tijd(x.t)}</figcaption></figure>`).join('')}</div>`:''}
+   ${sg.n?`<div class="dt" style="padding:6px 0 0"><button data-act="siglist" data-d="${k}">Handtekeningen beheren</button></div>`:''}`}</details>`;
+  }else if(isT()&&sg.n)lijst=`<div class="sgl">${[...sg.list].sort((x,y)=>x.kind.localeCompare(y.kind)).map(s=>`<figure><img alt="Handtekening ${esc(s.kind)}" src="${esc(s.beeld)}"><figcaption><b>${esc(s.kind)}</b>${esc(s.ouder)}<br>${tijd(s.t)}</figcaption></figure>`).join('')}</div><div class="dt"><button data-act="siglist" data-d="${k}">Handtekeningen beheren</button></div>`;
   return `<article class="day${k===today?' now':''}"><div class="dh"><h3>${dn}</h3><span>${nice(d)}</span></div><div class="items">${items}</div>${note}${tl}<div class="sg"><div>${jt}</div><div>${ot}</div></div>${lijst}</article>`;
  }).join('');
  $('#days').innerHTML=html;
+ $('#ovz').innerHTML=overzicht(today);
  $('#sum').innerHTML=sum.length?sum.join(''):'';
+}
+function overzicht(today){
+ const LL=S.set.leerlingen||[];if(!isT())return'';
+ if(!LL.length)return`<div class="ovz"><h3>Handtekeningen deze week</h3><p class="m">Voeg de namen van de leerlingen toe bij <button class="lnk" data-act="view" data-v="instel">Instellingen</button>. Dan zie je hier per kind wie al getekend heeft.</p></div>`;
+ const ks=DAG.map((_,i)=>ymd(add(S.week,i)));
+ const has=(k,n)=>(S.sigs[k]?.list||[]).some(x=>norm(x.kind)===norm(n));
+ const rows=LL.map(n=>({n,c:ks.map(k=>k>today?2:has(k,n)?1:0)}));
+ const show=S.alleenNog?rows.filter(r=>r.c.includes(0)):rows;
+ const tot=ks.map((k,i)=>k>today?'':`${rows.filter(r=>r.c[i]===1).length}/${LL.length}`);
+ return`<div class="ovz"><div class="ovh"><h3>Handtekeningen deze week</h3><button data-act="alleenNog" class="${S.alleenNog?'pri':''}">${S.alleenNog?'Toon iedereen':'Alleen wie nog moet tekenen'}</button></div>
+ <div class="scroll"><table class="ovt"><thead><tr><th>Leerling</th>${DAG.map(d=>`<th>${d.slice(0,2)}</th>`).join('')}</tr></thead><tbody>
+ ${show.map(r=>`<tr><td>${esc(r.n)}</td>${r.c.map(c=>`<td class="c${c}" title="${c===1?'getekend':c===0?'nog niet getekend':'nog niet aan de beurt'}">${c===1?'✓':c===0?'✗':'·'}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="6" class="ok">Iedereen heeft getekend!</td></tr>`}
+ </tbody><tfoot><tr><td>Getekend</td>${tot.map(t=>`<td>${t}</td>`).join('')}</tr></tfoot></table></div></div>`;
 }
 function itemHtml(k,x){
  const v=vak(x.vak),ty=(TYPES.find(t=>t[0]===x.type)||TYPES[0])[1];
@@ -312,6 +346,8 @@ function renderInstel(){
   <div><label for="iKlas">Klas</label><input id="iKlas" value="${esc(s.klas)}" placeholder="2e leerjaar"></div>
   <div><label for="iSchool">School</label><input id="iSchool" value="${esc(s.school)}"></div>
   <div><label for="iLer">Naam leraar (bv. Juf Lies)</label><input id="iLer" value="${esc(s.leraar)}"></div></div></div>
+ <div class="card"><h3>Leerlingen</h3><p class="m">Eén naam per lijn (voornaam is genoeg). Alleen de leraar ziet deze lijst. Ouders typen bij het tekenen de naam van hun kind. Hoofdletters en accenten spelen geen rol.</p>
+  <textarea id="iLl" rows="8" placeholder="Lotte&#10;Noah&#10;Mila">${esc((s.leerlingen||[]).join('\n'))}</textarea><p class="m" id="llN">${(s.leerlingen||[]).length} leerlingen</p></div>
  <div class="card"><h3>Vakken</h3><p class="m">Kies welke vakken in deze klas gebruikt worden. Ingedeeld volgens de leergebieden van het Vlaamse lager onderwijs.</p>
   <div class="row"><button type="button" data-act="std2">Standaard 2e leerjaar</button><button type="button" data-act="none">Alles uit</button></div>
   ${GROEPEN.map((g,gi)=>`<div class="grp"><h4>${esc(g.g)}<button type="button" data-act="grpAll" data-g="${gi}">Alles aan</button></h4><div class="vk">${g.v.map(([id,n,c])=>`<label style="--c:${c}"><input type="checkbox" data-vak="${id}" ${on.has(id)?'checked':''}><span class="dot"></span>${esc(n)}</label>`).join('')}</div></div>`).join('')}
@@ -392,11 +428,13 @@ document.addEventListener('click',async e=>{
  if(a==='grpAll'){GROEPEN[b.dataset.g].v.forEach(([id])=>{const c=document.querySelector(`[data-vak="${id}"]`);if(c)c.checked=true});return}
  if(a==='addEigen'){const n=$('#eNaam').value.trim();if(!n)return toast('Geef een naam');collect();S.set.eigen=[...(S.set.eigen||[]),{id:'e'+uid(),n,c:$('#eKleur').value}];S.set.vakken=[...(S.set.vakken||[]),S.set.eigen.at(-1).id];return renderInstel()}
  if(a==='delEigen'){e.preventDefault();collect();S.set.eigen=(S.set.eigen||[]).filter(x=>x.id!==b.dataset.id);S.set.vakken=S.set.vakken.filter(x=>x!==b.dataset.id);return renderInstel()}
+ if(a==='alleenNog'){S.alleenNog=!S.alleenNog;return render()}
  if(a==='saveSet'){collect();return act(await call('saveSettings',{settings:S.set}),'Instellingen opgeslagen')}
  if(a==='copy'){try{await navigator.clipboard.writeText($('#lnk').value);toast('Link gekopieerd')}catch(x){$('#lnk').select();toast('Selecteer en kopieer de link')}return}
  if(a==='saveApi'){const v=$('#api').value.trim();LS.set('ka-api',v||null);toast(v?'Verbinden…':'Terug naar demo');setTimeout(()=>{const u=new URL(location.href);u.searchParams.delete('api');location.href=u.toString()},600)}
 });
-function collect(){if(!$('#iKlas'))return;S.set={...S.set,klas:$('#iKlas').value.trim(),school:$('#iSchool').value.trim(),leraar:$('#iLer').value.trim(),vakken:[...document.querySelectorAll('[data-vak]:checked')].map(c=>c.dataset.vak)}}
+function collect(){if(!$('#iKlas'))return;S.set={...S.set,klas:$('#iKlas').value.trim(),school:$('#iSchool').value.trim(),leraar:$('#iLer').value.trim(),leerlingen:[...new Set($('#iLl').value.split('\n').map(x=>x.trim()).filter(Boolean))],vakken:[...document.querySelectorAll('[data-vak]:checked')].map(c=>c.dataset.vak)}}
+document.addEventListener('input',e=>{if(e.target.id==='iLl')$('#llN').textContent=e.target.value.split('\n').filter(x=>x.trim()).length+' leerlingen'});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open&&S.view==='week')load()});
 load();
 }
