@@ -49,6 +49,7 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
 </header>
 
 <style>
+.upd{background:var(--ink);color:var(--bg)}.upd .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:8px;font-weight:700}.upd button{background:var(--y);color:#1d2340;border-color:var(--y)}
 .nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
 .nav .wrap{display:flex;align-items:center;gap:8px;padding-block:8px}
 .nav h2{flex:1;text-align:center;font-size:20px}
@@ -57,6 +58,7 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
 .sum div{border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;background:var(--soft)}
 .sum b{color:var(--red)}
 </style>
+<div class="upd" id="upd" hidden><div class="wrap"><span>Er is een nieuwe versie van de klasagenda.</span><button data-act="bijwerken">Nu bijwerken</button></div></div>
 <nav class="nav" id="nav">
   <div class="wrap">
     <button data-act="prev" aria-label="Vorige week">&larr;</button>
@@ -162,6 +164,7 @@ dialog::backdrop{background:#1d234099}
 {
 /* ======= INSTELLING: plak hier de URL van je Google Apps Script (zie README). Leeg = demo-modus ======= */
 const CONFIG={API:''};
+const VERSIE='2026-12-17.2';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -271,8 +274,8 @@ function header(){
  $('#hJuf').textContent=S.set.leraar?'Klas van '+S.set.leraar:'';
  $('#hDemo').hidden=!DEMO;
  $('#modes').innerHTML=isT()
-  ?`<button class="${S.view==='week'?'pri':''}" data-act="view" data-v="week">Agenda</button><button class="${S.view==='instel'?'pri':''}" data-act="view" data-v="instel">Instellingen</button><button data-act="logout">Afmelden</button>`
-  :`<button class="pri" data-act="login">Leraar: aanmelden</button>`;
+  ?`<button class="${S.view==='week'?'pri':''}" data-act="view" data-v="week">Agenda</button><button class="${S.view==='instel'?'pri':''}" data-act="view" data-v="instel">Instellingen</button><button data-act="refresh">Vernieuwen</button><button data-act="logout">Afmelden</button>`
+  :`<button data-act="refresh">Vernieuwen</button><button class="pri" data-act="login">Leraar: aanmelden</button>`;
 }
 function render(){
  header();
@@ -364,7 +367,7 @@ function renderInstel(){
   <p class="m">${DEMO?'Nu: <b>demo-modus</b>. Alles wordt alleen in deze browser bewaard.':'Verbonden met Google Sheets. Alles wordt gratis bewaard in de spreadsheet van de leraar.'}</p>
   <label for="api">Web-app-URL van Google Apps Script</label>
   <div class="inl"><input id="api" value="${esc(API_URL)}" placeholder="https://script.google.com/macros/s/…/exec"><button data-act="saveApi">Verbinden</button></div>
-  <p class="m">Installatie in 5 minuten: zie het bestand <b>INSTALLATIE.md</b> op GitHub.</p></div>`;
+  <p class="m">Installatie in 5 minuten: zie het bestand <b>INSTALLATIE.md</b> op GitHub.</p><p class="m">Versie ${VERSIE}</p></div>`;
  try{if(window.qrcode&&link){const q=qrcode(0,'M');q.addData(link);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}}catch(e){}
 }
 function shareLink(){const u=new URL(location.href.split('#')[0]);u.search='';if(!CONFIG.API&&API_URL)u.searchParams.set('api',API_URL);u.searchParams.set('k',DEMO?'DEMO':(S.code||'KLASCODE'));return u.toString()}
@@ -428,6 +431,8 @@ document.addEventListener('click',async e=>{
  if(a==='grpAll'){GROEPEN[b.dataset.g].v.forEach(([id])=>{const c=document.querySelector(`[data-vak="${id}"]`);if(c)c.checked=true});return}
  if(a==='addEigen'){const n=$('#eNaam').value.trim();if(!n)return toast('Geef een naam');collect();S.set.eigen=[...(S.set.eigen||[]),{id:'e'+uid(),n,c:$('#eKleur').value}];S.set.vakken=[...(S.set.vakken||[]),S.set.eigen.at(-1).id];return renderInstel()}
  if(a==='delEigen'){e.preventDefault();collect();S.set.eigen=(S.set.eigen||[]).filter(x=>x.id!==b.dataset.id);S.set.vakken=S.set.vakken.filter(x=>x!==b.dataset.id);return renderInstel()}
+ if(a==='refresh'){b.disabled=true;b.textContent='Bezig…';await load();const nieuw=await checkUpdate();b.disabled=false;b.textContent='Vernieuwen';toast(nieuw?'Nieuwe versie gevonden':'Agenda is bijgewerkt');return}
+ if(a==='bijwerken'){const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());return}
  if(a==='alleenNog'){S.alleenNog=!S.alleenNog;return render()}
  if(a==='saveSet'){collect();return act(await call('saveSettings',{settings:S.set}),'Instellingen opgeslagen')}
  if(a==='copy'){try{await navigator.clipboard.writeText($('#lnk').value);toast('Link gekopieerd')}catch(x){$('#lnk').select();toast('Selecteer en kopieer de link')}return}
@@ -435,7 +440,9 @@ document.addEventListener('click',async e=>{
 });
 function collect(){if(!$('#iKlas'))return;S.set={...S.set,klas:$('#iKlas').value.trim(),school:$('#iSchool').value.trim(),leraar:$('#iLer').value.trim(),leerlingen:[...new Set($('#iLl').value.split('\n').map(x=>x.trim()).filter(Boolean))],vakken:[...document.querySelectorAll('[data-vak]:checked')].map(c=>c.dataset.vak)}}
 document.addEventListener('input',e=>{if(e.target.id==='iLl')$('#llN').textContent=e.target.value.split('\n').filter(x=>x.trim()).length+' leerlingen'});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open&&S.view==='week')load()});
+async function checkUpdate(){try{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('v',Date.now());const r=await fetch(u.toString(),{cache:'no-store'});if(!r.ok)return false;const m=(await r.text()).match(/const VERSIE='([^']+)'/);const nieuw=!!(m&&m[1]!==VERSIE);$('#upd').hidden=!nieuw;return nieuw}catch(e){return false}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open){if(S.view==='week')load();checkUpdate()}});
+setTimeout(checkUpdate,3000);
 load();
 }
 </script>

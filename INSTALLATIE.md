@@ -38,3 +38,8 @@ Ouders hoeven geen account te maken. Ze kunnen:
 - De pincode en de oudercode staan enkel in het script. Na een wijziging kies je **Implementeren → Implementaties beheren → bewerken → Nieuwe versie**.
 - Google Apps Script is gratis. Voor één klas blijf je ruim onder de gratis limieten.
 - Een back-up maken: kies in Google Sheets **Bestand → Downloaden**.
+
+## Bijwerken
+- Met de knop **Vernieuwen** bovenaan haal je meteen de nieuwste agenda op: nieuwe items, reacties en handtekeningen.
+- Is er een nieuwe versie van de app online, dan verschijnt de balk **"Er is een nieuwe versie"** met de knop **Nu bijwerken**. De app kijkt dit ook zelf na bij het openen.
+- Bij een update vervang je alleen `index.html` op GitHub. De gegevens in de Google Sheet blijven gewoon staan. Verhoog dan ook `VERSIE` bovenaan het script, zodat de app de update opmerkt.
