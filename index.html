@@ -11,6 +11,7 @@
 :root{color-scheme:light dark;--y:light-dark(#ffcf3f,#e3ae1c);--bg:light-dark(#fffaf0,#12162a);--card:light-dark(#fff,#1c2140);--ink:light-dark(#1d2340,#eef0fa);--mut:light-dark(#5b6280,#a7adc9);--line:light-dark(#ebe4d0,#2e3458);--red:light-dark(#d62f3c,#ff7079);--blue:light-dark(#2a5bd7,#8fb0ff);--soft:light-dark(#f6f1e3,#242a4d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,h4{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0;line-height:1.15}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
@@ -165,7 +166,7 @@ dialog::backdrop{background:#1d234099}
 {
 /* ======= INSTELLING: plak hier de URL van je Google Apps Script (zie README). Leeg = demo-modus ======= */
 const CONFIG={API:'https://script.google.com/macros/s/AKfycbyw3VtmCl_sOF3r1-vl-1AD8vkJAn0Fdfa1bO1YXMwnNfxknIfXsjuykcWUWOEkuqU-/exec'};
-const VERSIE='2026-12-17.5';
+const VERSIE='2026-12-17.6';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
