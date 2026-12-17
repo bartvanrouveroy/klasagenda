@@ -53,6 +53,7 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
 .nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
 .nav .wrap{display:flex;align-items:center;gap:8px;padding-block:8px}
 .nav h2{flex:1;text-align:center;font-size:20px}
+.nav h2.laadt::after{content:'Laden…';display:block;font:700 12px Nunito,sans-serif;color:var(--blue)}
 .nav h2 span{display:block;font:700 13px Nunito,sans-serif;color:var(--mut)}
 .sum{display:flex;gap:8px;flex-wrap:wrap;padding:14px 0 4px}
 .sum div{border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;background:var(--soft)}
@@ -164,7 +165,7 @@ dialog::backdrop{background:#1d234099}
 {
 /* ======= INSTELLING: plak hier de URL van je Google Apps Script (zie README). Leeg = demo-modus ======= */
 const CONFIG={API:'https://script.google.com/macros/s/AKfycbyw3VtmCl_sOF3r1-vl-1AD8vkJAn0Fdfa1bO1YXMwnNfxknIfXsjuykcWUWOEkuqU-/exec'};
-const VERSIE='2026-12-17.3';
+const VERSIE='2026-12-17.4';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -253,6 +254,7 @@ function handle(a,p,T,P,db){
 async function call(a,p={}){
  p={...p,pin:S.pin,code:S.code};
  if(DEMO)return Demo.call(a,p);
+ if(a!=='load'){const el=$('#toast');el.textContent=a==='login'?'Aanmelden…':'Bezig met opslaan…';el.classList.add('on');clearTimeout(toast.h)}
  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action:a,...p})});return await r.json()}
  catch(e){return{ok:false,err:'Geen verbinding met de agenda. Probeer opnieuw.'}}
 }
@@ -261,8 +263,10 @@ if(DEMO)Demo.init();
 /* ======= Laden en tekenen ======= */
 const isT=()=>!!S.leraar;
 async function load(){
+ if(!DEMO)$('#wTitle')?.classList.add('laadt');
  const from=ymd(S.week),to=ymd(add(S.week,4));
  const r=await call('load',{from,to,kind:S.kind});
+ $('#wTitle')?.classList.remove('laadt');
  if(!r.ok){$('#days').innerHTML=`<p class="empty">${esc(r.err)}</p>`;if(S.pin&&!r.leraar){}return}
  S.leraar=r.leraar;if(r.leraar&&r.code){S.code=r.code;LS.set('ka-code',r.code)}if(S.pin&&!r.leraar){S.pin=null;SS.set('ka-pin',null)}
  S.set=r.settings||{};S.days=r.days||{};S.reacts=r.reacts||[];S.sigs=r.sigs||{};
