@@ -29,11 +29,13 @@ Meld je daarna aan met je pincode. Vul onder **Instellingen** de namen van je le
 Bij **Instellingen → Delen met ouders** vind je de link en een QR-code. Die stuur je naar de ouders, bijvoorbeeld via mail, Smartschool of een briefje in de boekentas.
 Ouders hoeven geen account te maken. Ze kunnen:
 - de agenda lezen;
-- reageren op elk item;
-- elke dag digitaal ondertekenen ("gezien").
+- vragen stellen per agendapunt of algemeen; de leraar antwoordt en iedereen ziet de vragen en antwoorden;
+- na het koppelen met de **code van hun kind** elke dag digitaal ondertekenen ("gezien").
+
+**Code per kind:** na het opslaan van de leerlingenlijst krijgt elk kind een eigen code. Onder Instellingen → Leerlingen kopieer je per kind een persoonlijke link, of met één knop alle codes en links. Mama, papa en anderen mogen dezelfde code gebruiken en tekenen elk apart.
 
 ## Goed om te weten
-- **Privacy:** reacties zijn zichtbaar voor alle ouders met de link. Alle handtekeningen ziet alleen de leraar. Ouders zien enkel hun eigen handtekening.
+- **Privacy:** vragen en antwoorden zijn zichtbaar voor alle ouders met de link. Handtekeningen ziet alleen de leraar. Ouders zien enkel de handtekeningen van hun eigen kind, niet die van anderen, ook het aantal niet.
 - **Leerlingenlijst:** alleen de leraar ziet ze. In het weekoverzicht zie je per kind en per dag ✓ (getekend) of ✗ (nog niet). Elke dag toont ook wie nog moet tekenen.
 - **Termijn:** ondertekenen (ouders) en aftekenen (leraar) kan vanaf de dag ervoor (Belgische tijd), en ook later nog voor voorbije dagen. Verder vooruit kan niet. Bij elke handtekening staan de datum en het uur.
 - De pincode en de oudercode staan enkel in het script, niet op GitHub. Na het aanmelden ziet de leraar de ouderlink met de juiste klascode onder Instellingen.

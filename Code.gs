@@ -80,6 +80,16 @@ function setDay_(datum, day) {
 }
 
 /* ---------- logica (dezelfde als de demo in index.html) ---------- */
+const SIG_HDR = ['id', 'datum', 'kind', 'ouder', 'beeld', 't', 'kcode'];
+const REA_HDR = ['id', 'datum', 'item', 'naam', 'tekst', 't', 'rol'];
+
+function kidOf_(settings, c) {
+  c = String(c || '').trim().toUpperCase();
+  if (!c) return null;
+  const ll = (settings.leerlingen || []).map(x => typeof x === 'string' ? { n: x, c: '' } : x);
+  return ll.find(x => x.c && String(x.c).toUpperCase() === c) || null;
+}
+
 function handle(p) {
   const a = p.action;
   const T = String(p.pin || '') === LERAAR_PIN;
@@ -90,44 +100,53 @@ function handle(p) {
   if (a === 'login') return T ? { ok: true } : { ok: false, err: 'Verkeerde pincode' };
   if (!P) return { ok: false, err: 'Ongeldige klaslink. Vraag de juiste link aan de leraar.' };
 
+  const settings = getSettings_();
+  const kid = T ? null : kidOf_(settings, p.kcode);
+
   if (a === 'load') {
-    const from = String(p.from), to = String(p.to), kind = String(p.kind || '').toLowerCase();
+    const from = String(p.from), to = String(p.to);
     const days = {}, sigs = {};
     rows_(sheet_('Dagen', ['datum', 'json'])).forEach(r => {
       const d = D(r[0]); if (d >= from && d <= to) { try { days[d] = JSON.parse(r[1]); } catch (x) {} }
     });
-    const reacts = rows_(sheet_('Reacties', ['id', 'datum', 'item', 'naam', 'tekst', 't', 'rol']))
+    const reacts = rows_(sheet_('Reacties', REA_HDR))
       .filter(r => D(r[1]) >= from && D(r[1]) <= to)
       .map(r => ({ id: r[0], datum: D(r[1]), item: r[2], naam: r[3], tekst: r[4], t: r[5], rol: r[6] }));
-    rows_(sheet_('Handtekeningen', ['id', 'datum', 'kind', 'ouder', 'beeld', 't'])).forEach(r => {
+    rows_(sheet_('Handtekeningen', SIG_HDR)).forEach(r => {
       const d = D(r[1]); if (d < from || d > to) return;
-      const o = sigs[d] || (sigs[d] = { n: 0, mine: false, list: [] });
-      o.n++;
-      if (kind && String(r[2]).toLowerCase() === kind) o.mine = { kind: r[2], ouder: r[3], beeld: r[4], t: r[5] };
-      if (T) o.list.push({ id: r[0], datum: d, kind: r[2], ouder: r[3], beeld: r[4], t: r[5] });
+      const s = { id: r[0], datum: d, kind: r[2], ouder: r[3], beeld: r[4], t: r[5], kcode: r[6] || '' };
+      if (T) (sigs[d] || (sigs[d] = { list: [] })).list.push(s);
+      else if (kid && s.kcode === kid.c) (sigs[d] || (sigs[d] = { mine: [] })).mine.push({ ouder: s.ouder, beeld: s.beeld, t: s.t });
     });
-    const st = getSettings_(); if (!T) delete st.leerlingen;
-    return { ok: true, leraar: T, settings: st, days, sigs, reacts, code: T ? OUDER_CODE : undefined };
+    const st = JSON.parse(JSON.stringify(settings)); if (!T) delete st.leerlingen;
+    return {
+      ok: true, leraar: T, code: T ? OUDER_CODE : undefined,
+      kind: kid ? kid.n : undefined,
+      kindErr: (!T && p.kcode && !kid) ? 'Deze code is niet gekend. Kijk ze na of vraag ze aan de juf.' : undefined,
+      settings: st, days, sigs, reacts
+    };
   }
 
   if (a === 'react') {
     const tekst = String(p.tekst || '').trim().slice(0, 1000);
-    if (!tekst) return { ok: false, err: 'Lege reactie' };
-    sheet_('Reacties', ['id', 'datum', 'item', 'naam', 'tekst', 't', 'rol'])
-      .appendRow([id(), K(p.datum), String(p.item), String(p.naam || 'Ouder').slice(0, 80), tekst, now, T ? 'leraar' : 'ouder']);
+    if (!tekst) return { ok: false, err: 'Lege vraag' };
+    if (!T && !kid) return { ok: false, err: 'Koppel eerst de agenda aan je kind.' };
+    const naam = T ? (String(p.naam || '').slice(0, 80) || 'Leraar')
+                   : (String(p.naam || '').trim().slice(0, 40) || 'Ouder') + ' van ' + kid.n;
+    sheet_('Reacties', REA_HDR).appendRow([id(), K(p.datum), String(p.item), naam, tekst, now, T ? 'leraar' : 'ouder']);
     return { ok: true };
   }
 
   if (a === 'sign') {
+    if (!kid) return { ok: false, err: 'Koppel eerst de agenda aan je kind.' };
     if (String(p.datum) > tomorrow_()) return { ok: false, err: 'Ondertekenen kan ten vroegste de dag ervoor.' };
-    const kind = String(p.kind || '').trim().slice(0, 60), beeld = String(p.beeld || '');
-    if (!kind || !beeld) return { ok: false, err: 'Naam en handtekening nodig' };
+    const ouder = String(p.ouder || '').trim().slice(0, 40) || 'Ouder', beeld = String(p.beeld || '');
     if (beeld.length > 45000 || beeld.indexOf('data:image/png;base64,') !== 0) return { ok: false, err: 'Ongeldige handtekening' };
-    const sh = sheet_('Handtekeningen', ['id', 'datum', 'kind', 'ouder', 'beeld', 't']);
+    const sh = sheet_('Handtekeningen', SIG_HDR);
     const r = rows_(sh);
     for (let i = r.length - 1; i >= 0; i--)
-      if (r[i][1] === K(p.datum) && String(r[i][2]).toLowerCase() === kind.toLowerCase()) sh.deleteRow(i + 2);
-    sh.appendRow([id(), K(p.datum), kind, String(p.ouder || '').slice(0, 80), beeld, now]);
+      if (r[i][1] === K(p.datum) && String(r[i][6] || '') === kid.c && String(r[i][3]).toLowerCase() === ouder.toLowerCase()) sh.deleteRow(i + 2);
+    sh.appendRow([id(), K(p.datum), kid.n, ouder, beeld, now, kid.c]);
     return { ok: true };
   }
 
@@ -145,7 +164,7 @@ function handle(p) {
   }
   if (a === 'saveSettings') { setSettings_(p.settings || {}); return { ok: true }; }
   if (a === 'delReact' || a === 'delSig') {
-    const sh = a === 'delReact' ? sheet_('Reacties', ['id']) : sheet_('Handtekeningen', ['id']);
+    const sh = a === 'delReact' ? sheet_('Reacties', REA_HDR) : sheet_('Handtekeningen', SIG_HDR);
     const r = rows_(sh);
     for (let i = r.length - 1; i >= 0; i--) if (r[i][0] === p.id) sh.deleteRow(i + 2);
     return { ok: true };

@@ -43,7 +43,7 @@ label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
       <small id="hSchool">Klasagenda</small>
       <h1 id="hKlas">2e leerjaar</h1>
       <p id="hJuf"></p>
-      <span class="demo" id="hDemo" hidden>Demo met voorbeeldinhoud · pincode leraar: 1234</span>
+      <span class="demo" id="hDemo" hidden>Demo met voorbeeldinhoud · pincode leraar: 1234 · code ouder: LOTTE7</span>
     </div>
     <div class="modes" id="modes"></div>
   </div>
@@ -105,6 +105,8 @@ main{padding-bottom:60px}
 .sgl{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;padding:10px 12px;border-top:2px dashed var(--line);max-height:330px;overflow:auto}
 .sgl figure{margin:0}.sgl img{width:100%;height:44px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid var(--line)}
 .sgl figcaption b{display:block;color:var(--ink);font-size:14px}
+.kop{margin:12px 0 0;font-weight:700}.kopkaart{border-color:var(--y);border-width:3px}
+.kids{border-collapse:collapse;width:100%;font-size:15px}.kids td,.kids th{padding:6px;border-bottom:1px solid var(--line);text-align:start}.kids code{font-weight:800;font-size:16px;letter-spacing:1px}.kids button{min-height:36px;font-size:13px;padding:2px 10px}
 .chk{border-top:2px dashed var(--line);padding:8px 12px}.chk summary{cursor:pointer;font-weight:700;min-height:32px}.chk .nog{color:var(--red)}
 .lbl{font-weight:800;font-size:13px;color:var(--mut);margin:8px 0 4px}
 .nogl{display:flex;flex-wrap:wrap;gap:6px}.nogl span{border:2px solid var(--red);color:var(--red);border-radius:99px;padding:1px 10px;font-weight:700;font-size:14px}
@@ -118,8 +120,9 @@ main{padding-bottom:60px}
 .sg button{width:100%;margin-top:4px;min-height:40px;font-size:14px;border-color:var(--blue);color:var(--blue)}
 </style>
 <main class="wrap" id="app">
-  <div class="sum" id="sum"></div>
   <div id="ovz"></div>
+  <div class="sum" id="sum"></div>
+  <div id="alg"></div>
   <div class="days" id="days"><p class="empty">Agenda laden…</p></div>
 </main>
 
@@ -166,7 +169,7 @@ dialog::backdrop{background:#1d234099}
 {
 /* ======= INSTELLING: plak hier de URL van je Google Apps Script (zie README). Leeg = demo-modus ======= */
 const CONFIG={API:'https://script.google.com/macros/s/AKfycbyw3VtmCl_sOF3r1-vl-1AD8vkJAn0Fdfa1bO1YXMwnNfxknIfXsjuykcWUWOEkuqU-/exec'};
-const VERSIE='2026-12-17.6';
+const VERSIE='2026-12-17.7';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -206,12 +209,12 @@ const vak=id=>ALLV[id]||(S.set.eigen||[]).map(e=>({id:e.id,n:e.n,c:e.c})).find(e
 const qp=new URLSearchParams(location.search);
 const API_URL=CONFIG.API||qp.get('api')||LS.get('ka-api')||'';
 const DEMO=!API_URL;
-const S={week:monday(new Date()),set:{},days:{},reacts:[],sigs:{},pin:SS.get('ka-pin'),code:qp.get('k')||LS.get('ka-code')||'',kind:LS.get('ka-kind')||'',naam:LS.get('ka-naam')||'',view:'week',open:{}};
-if(qp.get('k'))LS.set('ka-code',qp.get('k'));
+const S={week:monday(new Date()),set:{},days:{},reacts:[],sigs:{},pin:SS.get('ka-pin'),code:qp.get('k')||LS.get('ka-code')||'',kind:'',kcode:(qp.get('c')||LS.get('ka-kcode')||'').toUpperCase(),naam:LS.get('ka-naam')||'',view:'week',open:{}};
+if(qp.get('k'))LS.set('ka-code',qp.get('k'));if(qp.get('c'))LS.set('ka-kcode',qp.get('c').toUpperCase());
 
 function squiggle(seed){const c=document.createElement('canvas');c.width=300;c.height=100;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,300,100);x.strokeStyle='#1d2340';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(20,60);for(let i=0;i<12;i++){x.bezierCurveTo(30+i*20,10+((i*seed)%5)*8,40+i*20,90-((i+seed)%4)*10,45+i*20,55)}x.stroke();return c.toDataURL('image/png')}
 const Demo={
- key:'klasagenda-demo-v4',db:null,
+ key:'klasagenda-demo-v5',db:null,
  init(){try{this.db=JSON.parse(LS.get(this.key))}catch(e){}if(!this.db||!this.db.days)this.db=this.seed();this.save()},
  save(){LS.set(this.key,JSON.stringify(this.db))},
  seed(){
@@ -226,25 +229,33 @@ const Demo={
    [d(4)]:{items:[it('muz','mee','Leeg glazen potje meebrengen','Voor onze kerstknutsel.'),it('feest','info','Kerstontbijt in de klas','De school zorgt voor het ontbijt.','Gezellige kersttrui mag!')],note:'Fijne vakantie allemaal!',tsig:null}
   };
   const kids=['Lotte','Noah','Mila','Lucas','Ella','Finn','Nora','Ward','Lina','Jules','Fien','Vic'];
-  const sg=[];kids.forEach((k,i)=>{sg.push({id:uid(),datum:d(0),kind:k,ouder:'Ouder van '+k,beeld:squiggle(i),t:at(0,17,10+i*4)});if(i<7)sg.push({id:uid(),datum:d(1),kind:k,ouder:'Ouder van '+k,beeld:squiggle(i+2),t:at(1,18,5+i*6)})});
-  return{settings:{klas:'2e leerjaar',school:'Basisschool (voorbeeld)',leraar:'Juf',vakken:STD2,eigen:[],leerlingen:[...kids,'Mats','Louise','Arthur','Lena','Bas','Roos','Kobe','Elise'].sort()},days,
-   reacts:[{id:uid(),datum:d(0),item:tafel.id,naam:'Mama van Lotte',tekst:'Is werkblad 12 voor morgen of voor vrijdag?',t,rol:'ouder'},{id:uid(),datum:d(0),item:tafel.id,naam:'Juf',tekst:'Voor vrijdag, geen haast!',t,rol:'leraar'}],sigs:sg,pin:'1234',code:'DEMO'};
+  const alle=[...kids,'Mats','Louise','Arthur','Lena','Bas','Roos','Kobe','Elise'].sort();
+  const ll=alle.map(n=>({n,c:n==='Lotte'?'LOTTE7':(n.slice(0,3).toUpperCase()+(n.length*37+100)).slice(0,6)}));const cv=n=>ll.find(x=>x.n===n).c;
+  const sg=[];kids.forEach((k,i)=>{sg.push({id:uid(),datum:d(0),kind:k,kcode:cv(k),ouder:i%2?'Papa':'Mama',beeld:squiggle(i),t:at(0,17,10+i*4)});if(i<7)sg.push({id:uid(),datum:d(1),kind:k,kcode:cv(k),ouder:'Mama',beeld:squiggle(i+2),t:at(1,18,5+i*6)})});
+  sg.push({id:uid(),datum:d(0),kind:'Noah',kcode:cv('Noah'),ouder:'Mama',beeld:squiggle(9),t:at(0,19,2)});
+  return{settings:{klas:'2e leerjaar',school:'Basisschool (voorbeeld)',leraar:'Juf',vakken:STD2,eigen:[],leerlingen:ll},days,
+   reacts:[{id:uid(),datum:d(0),item:tafel.id,naam:'Mama van Lotte',tekst:'Is werkblad 12 voor morgen of voor vrijdag?',t,rol:'ouder'},{id:uid(),datum:d(0),item:tafel.id,naam:'Juf',tekst:'Voor vrijdag, geen haast!',t,rol:'leraar'},{id:uid(),datum:d(0),item:'week',naam:'Papa van Ward',tekst:'Mogen ze op vrijdag een kersttrui aan?',t,rol:'ouder'},{id:uid(),datum:d(0),item:'week',naam:'Juf',tekst:'Ja hoor, graag zelfs!',t,rol:'leraar'}],sigs:sg,pin:'1234',code:'DEMO'};
  },
  async call(a,p){const db=this.db,T=p.pin===db.pin,P=true;const r=handle(a,p,T,P,db);this.save();return JSON.parse(JSON.stringify(r))}
 };
 /* zelfde logica als de server (Code.gs) */
+function kidOf(db,c){c=String(c||'').trim().toUpperCase();if(!c)return null;return(db.settings.leerlingen||[]).map(x=>typeof x==='string'?{n:x,c:''}:x).find(x=>x.c&&x.c.toUpperCase()===c)||null}
 function handle(a,p,T,P,db){
  if(a==='login')return T?{ok:true}:{ok:false,err:'Verkeerde pincode'};
  if(!P)return{ok:false,err:'Ongeldige klaslink. Vraag de juiste link aan de leraar.'};
+ const kid=T?null:kidOf(db,p.kcode);
  if(a==='load'){
   const days={},sigs={};for(const k in db.days)if(k>=p.from&&k<=p.to)days[k]=db.days[k];
-  for(const s of db.sigs){if(s.datum<p.from||s.datum>p.to)continue;const o=sigs[s.datum]||(sigs[s.datum]={n:0,mine:false,list:[]});o.n++;if(p.kind&&s.kind.toLowerCase()===String(p.kind).toLowerCase())o.mine={kind:s.kind,ouder:s.ouder,beeld:s.beeld,t:s.t};if(T)o.list.push(s)}
-  const st={...db.settings};if(!T)delete st.leerlingen;return{ok:true,leraar:T,code:T?db.code:undefined,settings:st,days,sigs,reacts:db.reacts.filter(r=>r.datum>=p.from&&r.datum<=p.to)};
+  for(const s of db.sigs){if(s.datum<p.from||s.datum>p.to)continue;if(T)(sigs[s.datum]||(sigs[s.datum]={list:[]})).list.push(s);else if(kid&&s.kcode===kid.c)(sigs[s.datum]||(sigs[s.datum]={mine:[]})).mine.push({ouder:s.ouder,beeld:s.beeld,t:s.t})}
+  const st={...db.settings};if(!T)delete st.leerlingen;
+  return{ok:true,leraar:T,code:T?db.code:undefined,kind:kid?kid.n:undefined,kindErr:!T&&p.kcode&&!kid?'Deze code is niet gekend. Kijk ze na of vraag ze aan de juf.':undefined,settings:st,days,sigs,reacts:db.reacts.filter(r=>r.datum>=p.from&&r.datum<=p.to)};
  }
- if(a==='react'){const tekst=String(p.tekst||'').trim().slice(0,1000);if(!tekst)return{ok:false,err:'Lege reactie'};db.reacts.push({id:uid(),datum:p.datum,item:p.item,naam:String(p.naam||'').slice(0,80)||'Ouder',tekst,t:Date.now(),rol:T?'leraar':'ouder'});return{ok:true}}
- if(a==='sign'&&p.datum>ymd(add(new Date(),1)))return{ok:false,err:'Ondertekenen kan ten vroegste de dag ervoor.'};
- if(a==='sign'){const kind=String(p.kind||'').trim().slice(0,60);if(!kind||!p.beeld)return{ok:false,err:'Naam en handtekening nodig'};if(String(p.beeld).length>45000)return{ok:false,err:'Handtekening te groot'};
-  db.sigs=db.sigs.filter(s=>!(s.datum===p.datum&&s.kind.toLowerCase()===kind.toLowerCase()));db.sigs.push({id:uid(),datum:p.datum,kind,ouder:String(p.ouder||'').slice(0,80),beeld:p.beeld,t:Date.now()});return{ok:true}}
+ if(a==='react'){const tekst=String(p.tekst||'').trim().slice(0,1000);if(!tekst)return{ok:false,err:'Lege vraag'};if(!T&&!kid)return{ok:false,err:'Koppel eerst de agenda aan je kind.'};
+  const naam=T?(String(p.naam||'').slice(0,80)||'Leraar'):`${String(p.naam||'').trim().slice(0,40)||'Ouder'} van ${kid.n}`;
+  db.reacts.push({id:uid(),datum:p.datum,item:p.item,naam,tekst,t:Date.now(),rol:T?'leraar':'ouder'});return{ok:true}}
+ if(a==='sign'){if(!kid)return{ok:false,err:'Koppel eerst de agenda aan je kind.'};if(p.datum>ymd(add(new Date(),1)))return{ok:false,err:'Ondertekenen kan ten vroegste de dag ervoor.'};
+  const ouder=String(p.ouder||'').trim().slice(0,40)||'Ouder';if(!p.beeld||String(p.beeld).length>45000)return{ok:false,err:'Ongeldige handtekening'};
+  db.sigs=db.sigs.filter(s=>!(s.datum===p.datum&&s.kcode===kid.c&&s.ouder.toLowerCase()===ouder.toLowerCase()));db.sigs.push({id:uid(),datum:p.datum,kind:kid.n,kcode:kid.c,ouder,beeld:p.beeld,t:Date.now()});return{ok:true}}
  if(!T)return{ok:false,err:'Enkel de leraar kan dit doen'};
  if(a==='saveDay'){const o=(db.days[p.datum]||{}).tsig,n=(p.day||{}).tsig;if(p.datum>ymd(add(new Date(),1))&&JSON.stringify(o||null)!==JSON.stringify(n||null))return{ok:false,err:'Aftekenen kan ten vroegste de dag ervoor.'};db.days[p.datum]=p.day;return{ok:true}}
  if(a==='saveSettings'){db.settings=p.settings;return{ok:true}}
@@ -253,7 +264,7 @@ function handle(a,p,T,P,db){
  return{ok:false,err:'Onbekende actie'};
 }
 async function call(a,p={}){
- p={...p,pin:S.pin,code:S.code};
+ p={...p,pin:S.pin,code:S.code,kcode:S.kcode};
  if(DEMO)return Demo.call(a,p);
  if(a!=='load'){const el=$('#toast');el.textContent=a==='login'?'Aanmelden…':'Bezig met opslaan…';el.classList.add('on');clearTimeout(toast.h)}
  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action:a,...p})});return await r.json()}
@@ -266,13 +277,18 @@ const isT=()=>!!S.leraar;
 async function load(){
  if(!DEMO)$('#wTitle')?.classList.add('laadt');
  const from=ymd(S.week),to=ymd(add(S.week,4));
- const r=await call('load',{from,to,kind:S.kind});
+ const r=await call('load',{from,to});
  $('#wTitle')?.classList.remove('laadt');
- if(!r.ok){$('#days').innerHTML=`<p class="empty">${esc(r.err)}</p>`;if(S.pin&&!r.leraar){}return}
+ if(!r.ok){$('#days').innerHTML=`<p class="empty">${esc(r.err)}</p>`;return}
  S.leraar=r.leraar;if(r.leraar&&r.code){S.code=r.code;LS.set('ka-code',r.code)}if(S.pin&&!r.leraar){S.pin=null;SS.set('ka-pin',null)}
+ if(r.kindErr){S.kcode='';LS.set('ka-kcode',null);toast(r.kindErr)}
+ S.kind=r.kind||'';
  S.set=r.settings||{};S.days=r.days||{};S.reacts=r.reacts||[];S.sigs=r.sigs||{};
  render();
 }
+function koppelDialog(){open(`<h3>Koppel de agenda aan je kind</h3><p class="m">Vul de code in die je van de juf kreeg.</p><label for="kD">Code</label><input id="kD" autocomplete="off" style="text-transform:uppercase" value="${esc(S.kcode)}">`,{label:'Koppelen',fn:async()=>{const c=$('#kD').value.trim().toUpperCase();if(!c)return'Vul de code in.';return koppel(c)}})}
+async function koppel(c){S.kcode=c;LS.set('ka-kcode',c);await load();if(!S.kind)return'Deze code is niet gekend. Kijk ze na of vraag ze aan de juf.';toast('Gekoppeld aan '+S.kind)}
+function kidLink(c){const u=new URL(shareLink());u.searchParams.set('c',c);return u.toString()}
 function header(){
  $('#hSchool').textContent=S.set.school||'Klasagenda';
  $('#hKlas').textContent=S.set.klas||'Klasagenda';
@@ -290,39 +306,44 @@ function render(){
  const m=S.week;$('#wTitle').innerHTML=`Week ${weekNr(m)}<span>${nice(m)} – ${nice(add(m,4))} ${add(m,4).getFullYear()}</span>`;
  const today=ymd(new Date()),morgen=ymd(add(new Date(),1));const sum=[];
  const html=DAG.map((dn,i)=>{
-  const d=add(m,i),k=ymd(d),day=S.days[k]||{items:[]},sg=S.sigs[k]||{n:0,mine:false,list:[]};
+  const d=add(m,i),k=ymd(d),day=S.days[k]||{items:[]},sg=S.sigs[k]||{};
   (day.items||[]).forEach(x=>{if(x.type==='toets'||x.type==='mee')sum.push(`<div>${x.type==='toets'?'<b>Toets</b>':'Mee'}: ${esc(x.titel.replace(/^(toets|meebrengen)\s*:?\s*/i,''))} · ${dn.slice(0,2).toLowerCase()} ${d.getDate()}/${d.getMonth()+1}</div>`)});
   const items=(day.items||[]).map(x=>itemHtml(k,x)).join('')||`<p class="empty">${isT()?'Nog niets ingevuld.':'Niets genoteerd.'}</p>`;
   const note=day.note?`<div class="note"><span class="pen">${esc(day.note)}</span>${threadHtml(k,'dag')}</div>`:'';
   const tl=isT()?`<div class="dt"><button data-act="addItem" data-d="${k}">+ Toevoegen</button><button data-act="note" data-d="${k}">${day.note?'Notitie wijzigen':'+ Notitie'}</button></div>`:'';
-  const LL=S.set.leerlingen||[];
+  const LL=leerlingen();
   const fut=k>morgen,dicht='<span class="when">Tekenen kan vanaf de dag ervoor</span>';
   const jt=day.tsig?`<small>${esc(day.tsig.naam||'Leraar')}</small><img alt="Handtekening leraar" src="${esc(day.tsig.beeld)}"><span class="when">Getekend op ${tijd(day.tsig.t)}</span>${isT()&&!fut?`<button data-act="tsig" data-d="${k}">Opnieuw tekenen</button>`:''}`
    :`<small>Leraar</small>${fut?(isT()?dicht:'<span class="empty">Nog niet afgetekend</span>'):isT()?`<button data-act="tsig" data-d="${k}">Dag aftekenen</button>`:'<span class="empty">Nog niet afgetekend</span>'}`;
-  const mine=sg.mine;
-  const ot=isT()?`<small>Ouders</small><span class="ok">${LL.length?`${LL.filter(n=>sg.list.some(x=>norm(x.kind)===norm(n))).length}/${LL.length}`:sg.n} getekend</span>`
-   :mine?`<small>${esc(mine.ouder||('Ouder van '+mine.kind))}</small><img alt="Jouw handtekening" src="${esc(mine.beeld)}"><span class="when">Getekend op ${tijd(mine.t)}</span>`
+  const mine=sg.mine||[];const list=sg.list||[];
+  const okKids=LL.filter(x=>sigsVan(k,x).length);
+  const ot=isT()?`<small>Ouders</small><span class="ok">${LL.length?`${okKids.length}/${LL.length}`:list.length} getekend</span>`
+   :mine.length?`<small>${S.kind?'Ouders van '+esc(S.kind):'Ouders'}</small>${mine.map(x=>`<img alt="Handtekening ${esc(x.ouder)}" src="${esc(x.beeld)}"><span class="when">${esc(x.ouder)} · ${tijd(x.t)}</span>`).join('')}<button data-act="psig" data-d="${k}">Ook ondertekenen</button>`
    :`<small>Ouders</small>${fut?dicht:`<button data-act="psig" data-d="${k}">Gezien, ondertekenen</button>`}`;
   let lijst='';
-  if(isT()&&LL.length){const by={};sg.list.forEach(x=>by[norm(x.kind)]=x);const ok=LL.filter(n=>by[norm(n)]),nog=LL.filter(n=>!by[norm(n)]),los=sg.list.filter(x=>!LL.some(n=>norm(n)===norm(x.kind)));
-   lijst=`<details class="chk"${fut?'':' open'}><summary>Ouders: <b>${ok.length}/${LL.length}</b> getekend${nog.length&&!fut?` · <span class="nog">${nog.length} nog niet</span>`:''}</summary>
-   ${fut?'<p class="when">Tekenen kan vanaf de dag ervoor.</p>':`${nog.length?`<p class="lbl">Nog niet getekend</p><div class="nogl">${nog.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:'<p class="ok">Alle ouders tekenden!</p>'}
-   ${ok.length?`<p class="lbl">Getekend</p><div class="sgl">${ok.map(n=>{const x=by[norm(n)];return`<figure><img alt="Handtekening ${esc(n)}" src="${esc(x.beeld)}"><figcaption><b>${esc(n)}</b>${esc(x.ouder)}<br>${tijd(x.t)}</figcaption></figure>`}).join('')}</div>`:''}
-   ${los.length?`<p class="lbl">Niet gevonden in de leerlingenlijst</p><div class="sgl">${los.map(x=>`<figure><img alt="Handtekening ${esc(x.kind)}" src="${esc(x.beeld)}"><figcaption><b>${esc(x.kind)}</b>${esc(x.ouder)}<br>${tijd(x.t)}</figcaption></figure>`).join('')}</div>`:''}
-   ${sg.n?`<div class="dt" style="padding:6px 0 0"><button data-act="siglist" data-d="${k}">Handtekeningen beheren</button></div>`:''}`}</details>`;
-  }else if(isT()&&sg.n)lijst=`<div class="sgl">${[...sg.list].sort((x,y)=>x.kind.localeCompare(y.kind)).map(s=>`<figure><img alt="Handtekening ${esc(s.kind)}" src="${esc(s.beeld)}"><figcaption><b>${esc(s.kind)}</b>${esc(s.ouder)}<br>${tijd(s.t)}</figcaption></figure>`).join('')}</div><div class="dt"><button data-act="siglist" data-d="${k}">Handtekeningen beheren</button></div>`;
+  if(isT()&&LL.length){const nog=LL.filter(x=>!sigsVan(k,x).length),los=list.filter(s=>!LL.some(x=>(x.c&&s.kcode===x.c)||(!s.kcode&&norm(s.kind)===norm(x.n))));
+   const fig=s=>`<figure><img alt="Handtekening ${esc(s.kind)}" src="${esc(s.beeld)}"><figcaption><b>${esc(s.kind)}</b>${esc(s.ouder)}<br>${tijd(s.t)}</figcaption></figure>`;
+   lijst=`<details class="chk"${fut?'':' open'}><summary>Ouders: <b>${okKids.length}/${LL.length}</b> getekend${nog.length&&!fut?` · <span class="nog">${nog.length} nog niet</span>`:''}</summary>
+   ${fut?'<p class="when">Tekenen kan vanaf de dag ervoor.</p>':`${nog.length?`<p class="lbl">Nog niet getekend</p><div class="nogl">${nog.map(x=>`<span>${esc(x.n)}</span>`).join('')}</div>`:'<p class="ok">Alle ouders tekenden!</p>'}
+   ${okKids.length?`<p class="lbl">Getekend</p><div class="sgl">${okKids.flatMap(x=>sigsVan(k,x)).map(fig).join('')}</div>`:''}
+   ${los.length?`<p class="lbl">Niet gekoppeld aan een leerling</p><div class="sgl">${los.map(fig).join('')}</div>`:''}
+   ${list.length?`<div class="dt" style="padding:6px 0 0"><button data-act="siglist" data-d="${k}">Handtekeningen beheren</button></div>`:''}`}</details>`;
+  }else if(isT()&&list.length)lijst=`<div class="sgl">${[...list].sort((x,y)=>x.kind.localeCompare(y.kind)).map(s=>`<figure><img alt="Handtekening ${esc(s.kind)}" src="${esc(s.beeld)}"><figcaption><b>${esc(s.kind)}</b>${esc(s.ouder)}<br>${tijd(s.t)}</figcaption></figure>`).join('')}</div><div class="dt"><button data-act="siglist" data-d="${k}">Handtekeningen beheren</button></div>`;
   return `<article class="day${k===today?' now':''}"><div class="dh"><h3>${dn}</h3><span>${nice(d)}</span></div><div class="items">${items}</div>${note}${tl}<div class="sg"><div>${jt}</div><div>${ot}</div></div>${lijst}</article>`;
  }).join('');
  $('#days').innerHTML=html;
  $('#ovz').innerHTML=overzicht(today);
+ const wk=ymd(m);$('#alg').innerHTML=`<div class="ovz"><h3>Algemene vragen deze week</h3><p class="m">Een vraag die niet over één agendapunt gaat? Stel ze hier. Iedereen ziet de vragen en de antwoorden van de juf.</p>${threadHtml(wk,'week',true)}</div>`;
  $('#sum').innerHTML=sum.length?sum.join(''):'';
 }
+function sigsVan(k,x){return(S.sigs[k]?.list||[]).filter(s=>(x.c&&s.kcode===x.c)||(!s.kcode&&norm(s.kind)===norm(x.n)))}
 function overzicht(today){
- const LL=S.set.leerlingen||[];if(!isT())return'';
+ if(!isT())return S.kind?`<p class="kop">Gekoppeld aan <b>${esc(S.kind)}</b> · <button class="lnk" data-act="koppel">wijzigen</button></p>`
+  :`<div class="ovz kopkaart"><h3>Koppel de agenda aan je kind</h3><p class="m">Vul de code in die je van de juf kreeg. Daarna kan je elke dag ondertekenen en vragen stellen.</p><div class="inl"><input id="kIn" placeholder="Code, bv. K7M2QX" autocomplete="off" style="text-transform:uppercase" aria-label="Code van je kind"><button class="pri" data-act="koppelNu">Koppelen</button></div></div>`;
+ const LL=leerlingen();
  if(!LL.length)return`<div class="ovz"><h3>Handtekeningen deze week</h3><p class="m">Voeg de namen van de leerlingen toe bij <button class="lnk" data-act="view" data-v="instel">Instellingen</button>. Dan zie je hier per kind wie al getekend heeft.</p></div>`;
  const ks=DAG.map((_,i)=>ymd(add(S.week,i)));
- const has=(k,n)=>(S.sigs[k]?.list||[]).some(x=>norm(x.kind)===norm(n));
- const rows=LL.map(n=>({n,c:ks.map(k=>has(k,n)?1:k>today?2:0)}));
+ const rows=LL.map(x=>({n:x.n,c:ks.map(k=>sigsVan(k,x).length?1:k>today?2:0)}));
  const show=S.alleenNog?rows.filter(r=>r.c.includes(0)):rows;
  const morgen=ymd(add(new Date(),1));const tot=ks.map((k,i)=>k>morgen?'':`${rows.filter(r=>r.c[i]===1).length}/${LL.length}`);
  return`<div class="ovz"><div class="ovh"><h3>Handtekeningen deze week</h3><button data-act="alleenNog" class="${S.alleenNog?'pri':''}">${S.alleenNog?'Toon iedereen':'Alleen wie nog moet tekenen'}</button></div>
@@ -337,12 +358,14 @@ function itemHtml(k,x){
  ${isT()?`<div class="tools"><button data-act="editItem" data-d="${k}" data-id="${x.id}">Wijzigen</button><button data-act="delItem" data-d="${k}" data-id="${x.id}">Verwijderen</button></div>`:''}
  ${threadHtml(k,x.id)}</div>`;
 }
-function threadHtml(k,id){
- const rs=S.reacts.filter(r=>r.datum===k&&r.item===id),key=k+'|'+id,open=S.open[key];
- const btn=`<div class="tools"><button data-act="thread" data-k="${key}">${open?'Sluiten':(rs.length?`Reacties (${rs.length})`:'Reageren')}</button></div>`;
+function threadHtml(k,id,dflt){
+ const rs=S.reacts.filter(r=>r.datum===k&&r.item===id),key=k+'|'+id,open=S.open[key]??dflt;
+ const btn=`<div class="tools"><button data-act="thread" data-k="${key}" data-o="${open?1:0}">${open?'Sluiten':(rs.length?`Vragen en antwoorden (${rs.length})`:'Vraag stellen')}</button></div>`;
  if(!open)return btn;
- return btn+`<div class="thread">${rs.map(r=>`<div class="rc${r.rol==='leraar'?' jf':''}"><b>${esc(r.naam)}</b><time>${tijd(r.t)}</time>${isT()?` <button class="ghost" style="min-height:28px;padding:0 6px;font-size:13px" data-act="delReact" data-id="${esc(r.id)}">verwijder</button>`:''}<div>${esc(r.tekst)}</div></div>`).join('')}
- <div class="rf">${isT()?'':`<input data-f="naam" placeholder="Jouw naam, bv. mama van Lotte" value="${esc(S.naam)}" aria-label="Jouw naam">`}<textarea data-f="tekst" placeholder="Schrijf een reactie…" aria-label="Reactie"></textarea><button class="pri" data-act="send" data-d="${k}" data-id="${id}">Plaatsen</button></div></div>`;
+ const form=isT()?`<div class="rf"><textarea data-f="tekst" placeholder="Schrijf een antwoord…" aria-label="Antwoord"></textarea><button class="pri" data-act="send" data-d="${k}" data-id="${id}">Antwoord plaatsen</button></div>`
+  :S.kind?`<div class="rf"><input data-f="naam" placeholder="Wie ben je? (bv. mama, papa)" value="${esc(S.naam)}" aria-label="Wie ben je"><textarea data-f="tekst" placeholder="Stel je vraag…" aria-label="Vraag"></textarea><button class="pri" data-act="send" data-d="${k}" data-id="${id}">Vraag plaatsen</button></div>`
+  :`<p class="m">Koppel eerst de agenda aan je kind om een vraag te stellen. <button class="lnk" data-act="koppel">Code invullen</button></p>`;
+ return btn+`<div class="thread">${rs.map(r=>`<div class="rc${r.rol==='leraar'?' jf':''}"><b>${esc(r.naam)}</b><time>${tijd(r.t)}</time>${isT()?` <button class="ghost" style="min-height:28px;padding:0 6px;font-size:13px" data-act="delReact" data-id="${esc(r.id)}">verwijder</button>`:''}<div>${esc(r.tekst)}</div></div>`).join('')}${form}</div>`;
 }
 
 /* ======= Instellingen ======= */
@@ -354,8 +377,9 @@ function renderInstel(){
   <div><label for="iKlas">Klas</label><input id="iKlas" value="${esc(s.klas)}" placeholder="2e leerjaar"></div>
   <div><label for="iSchool">School</label><input id="iSchool" value="${esc(s.school)}"></div>
   <div><label for="iLer">Naam leraar (bv. Juf Lies)</label><input id="iLer" value="${esc(s.leraar)}"></div></div></div>
- <div class="card"><h3>Leerlingen</h3><p class="m">Eén naam per lijn (voornaam is genoeg). Alleen de leraar ziet deze lijst. Ouders typen bij het tekenen de naam van hun kind. Hoofdletters en accenten spelen geen rol.</p>
-  <textarea id="iLl" rows="8" placeholder="Lotte&#10;Noah&#10;Mila">${esc((s.leerlingen||[]).join('\n'))}</textarea><p class="m" id="llN">${(s.leerlingen||[]).length} leerlingen</p></div>
+ <div class="card"><h3>Leerlingen</h3><p class="m">Eén naam per lijn (voornaam is genoeg). Elk kind krijgt bij het opslaan een eigen code. Ouders koppelen de agenda met die code aan hun kind; mama, papa en anderen mogen dezelfde code gebruiken. Alleen de leraar ziet deze lijst.</p>
+  <textarea id="iLl" rows="8" placeholder="Lotte&#10;Noah&#10;Mila">${esc(leerlingen().map(x=>x.n).join('\n'))}</textarea><p class="m" id="llN">${leerlingen().length} leerlingen</p>
+  ${leerlingen().some(x=>x.c)?`<p class="lbl">Codes en persoonlijke links voor de ouders</p><div class="scroll"><table class="kids"><thead><tr><th>Leerling</th><th>Code</th><th></th></tr></thead><tbody>${leerlingen().map(x=>`<tr><td>${esc(x.n)}</td><td><code>${esc(x.c||'nog niet opgeslagen')}</code></td><td>${x.c?`<button data-act="copyKid" data-l="${esc(kidLink(x.c))}">Link kopiëren</button> <button class="ghost" data-act="newCode" data-c="${esc(x.c)}">Nieuwe code</button>`:''}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:8px"><button data-act="copyAll">Kopieer alle codes en links</button></div>`:''}</div>
  <div class="card"><h3>Vakken</h3><p class="m">Kies welke vakken in deze klas gebruikt worden. Ingedeeld volgens de leergebieden van het Vlaamse lager onderwijs.</p>
   <div class="row"><button type="button" data-act="std2">Standaard 2e leerjaar</button><button type="button" data-act="none">Alles uit</button></div>
   ${GROEPEN.map((g,gi)=>`<div class="grp"><h4>${esc(g.g)}<button type="button" data-act="grpAll" data-g="${gi}">Alles aan</button></h4><div class="vk">${g.v.map(([id,n,c])=>`<label style="--c:${c}"><input type="checkbox" data-vak="${id}" ${on.has(id)?'checked':''}><span class="dot"></span>${esc(n)}</label>`).join('')}</div></div>`).join('')}
@@ -424,14 +448,19 @@ document.addEventListener('click',async e=>{
  if(a==='delItem')return open(`<h3>Item verwijderen?</h3><p>Dit verwijdert het item en kan niet ongedaan gemaakt worden.</p>`,{label:'Verwijderen',fn:async()=>{const day=dayOf(k);day.items=day.items.filter(i=>i.id!==b.dataset.id);return act(await call('saveDay',{datum:k,day}),'Verwijderd')}});
  if(a==='note'){const day=dayOf(k);return open(`<h3>Notitie voor ${nice(pd(k))}</h3><label for="nT">Notitie (verschijnt in rode pen)</label><textarea id="nT" rows="4" maxlength="600">${esc(day.note)}</textarea>`,{fn:async()=>{day.note=$('#nT').value.trim();return act(await call('saveDay',{datum:k,day}),'Opgeslagen')}})}
  if(a==='tsig')return sigDialog(`Dag aftekenen · ${nice(pd(k))}`,`<label for="tN">Naam</label><input id="tN" value="${esc(S.set.leraar||'')}">`,async url=>{const day=dayOf(k);day.items=day.items||[];day.tsig={naam:$('#tN').value.trim()||'Leraar',beeld:url,t:Date.now()};return act(await call('saveDay',{datum:k,day}),'Dag afgetekend')});
- if(a==='psig')return sigDialog(`Gezien voor ${DAG[(pd(k).getDay()+6)%7].toLowerCase()} ${nice(pd(k))}`,`<label for="sK">Naam van je kind</label><input id="sK" value="${esc(S.kind)}" autocomplete="off"><label for="sO">Jouw naam</label><input id="sO" value="${esc(S.naam)}" placeholder="Bv. mama van Lotte">`,async url=>{const kind=$('#sK').value.trim(),ouder=$('#sO').value.trim();if(!kind)return'Vul de naam van je kind in.';S.kind=kind;LS.set('ka-kind',kind);if(ouder){S.naam=ouder;LS.set('ka-naam',ouder)}return act(await call('sign',{datum:k,kind,ouder,beeld:url}),'Bedankt, ondertekend!')});
- if(a==='siglist'){const l=(S.sigs[k]||{}).list||[];return open(`<h3>Handtekeningen ouders · ${nice(pd(k))}</h3><p class="m">${l.length} ouders tekenden.</p><div class="sl">${l.sort((x,y)=>x.kind.localeCompare(y.kind)).map(s=>`<div><span><b>${esc(s.kind)}</b> <small>${esc(s.ouder)} · ${tijd(s.t)}</small></span><button type="button" class="ghost" data-act="delSig" data-id="${esc(s.id)}">Wissen</button><img alt="Handtekening" src="${esc(s.beeld)}"></div>`).join('')}</div>`,{label:'Sluiten',fn:async()=>{}})}
+ if(a==='psig'){if(!S.kind)return koppelDialog();return sigDialog(`${esc(S.kind)} · gezien voor ${DAG[(pd(k).getDay()+6)%7].toLowerCase()} ${nice(pd(k))}`,`<label for="sO">Wie tekent? (bv. mama, papa, oma)</label><input id="sO" value="${esc(S.naam)}" placeholder="Mama" autocomplete="off">`,async url=>{const ouder=$('#sO').value.trim();if(!ouder)return'Vul in wie tekent.';S.naam=ouder;LS.set('ka-naam',ouder);return act(await call('sign',{datum:k,ouder,beeld:url}),'Bedankt, ondertekend!')})}
+ if(a==='siglist'){const l=(S.sigs[k]||{}).list||[];return open(`<h3>Handtekeningen ouders · ${nice(pd(k))}</h3><p class="m">${l.length} handtekeningen.</p><div class="sl">${l.sort((x,y)=>x.kind.localeCompare(y.kind)).map(s=>`<div><span><b>${esc(s.kind)}</b> <small>${esc(s.ouder)} · ${tijd(s.t)}</small></span><button type="button" class="ghost" data-act="delSig" data-id="${esc(s.id)}">Wissen</button><img alt="Handtekening" src="${esc(s.beeld)}"></div>`).join('')}</div>`,{label:'Sluiten',fn:async()=>{}})}
+ if(a==='koppel')return koppelDialog();
+ if(a==='newCode'){collect();const used=new Set(leerlingen().map(x=>x.c));S.set.leerlingen=leerlingen().map(x=>x.c===b.dataset.c?{n:x.n,c:genCode(used)}:x);renderInstel();return toast('Nieuwe code gemaakt. Vergeet niet op te slaan.')}
+ if(a==='copyKid'){try{await navigator.clipboard.writeText(b.dataset.l);toast('Link gekopieerd')}catch(x){toast('Kopiëren lukte niet')}return}
+ if(a==='copyAll'){const t=leerlingen().filter(x=>x.c).map(x=>`${x.n}: code ${x.c} · ${kidLink(x.c)}`).join('\n');try{await navigator.clipboard.writeText(t);toast('Lijst gekopieerd')}catch(x){toast('Kopiëren lukte niet')}return}
  if(a==='delSig'){const r=await call('delSig',{id:b.dataset.id});dlg.close();return act(r,'Handtekening gewist')}
- if(a==='thread'){S.open[b.dataset.k]=!S.open[b.dataset.k];return render()}
- if(a==='send'){const box=b.closest('.rf'),tekst=box.querySelector('[data-f=tekst]').value.trim(),ni=box.querySelector('[data-f=naam]');
-  const naam=isT()?(S.set.leraar||'Leraar'):(ni.value.trim());if(!tekst)return toast('Schrijf eerst een reactie');if(!naam){ni.focus();return toast('Vul je naam in')}
-  if(!isT()){S.naam=naam;LS.set('ka-naam',naam)}b.disabled=true;return act(await call('react',{datum:k,item:b.dataset.id,naam,tekst}),'Reactie geplaatst')}
- if(a==='delReact')return act(await call('delReact',{id:b.dataset.id}),'Reactie verwijderd');
+ if(a==='thread'){S.open[b.dataset.k]=b.dataset.o!=='1';return render()}
+ if(a==='koppelNu'){const c=$('#kIn').value.trim().toUpperCase();if(!c)return toast('Vul de code in');const e=await koppel(c);if(e)toast(e);return}
+ if(a==='send'){const box=b.closest('.rf'),tekst=box.querySelector('[data-f=tekst]').value.trim(),ni=box.querySelector('[data-f=naam]');if(!isT()&&!S.kind)return koppelDialog();
+  const naam=isT()?(S.set.leraar||'Leraar'):(ni.value.trim());if(!tekst)return toast('Schrijf eerst je bericht');if(!naam){ni.focus();return toast('Vul in wie je bent')}
+  if(!isT()){S.naam=naam;LS.set('ka-naam',naam)}b.disabled=true;return act(await call('react',{datum:k,item:b.dataset.id,naam,tekst}),isT()?'Antwoord geplaatst':'Vraag geplaatst')}
+ if(a==='delReact')return act(await call('delReact',{id:b.dataset.id}),'Bericht verwijderd');
  if(a==='std2'||a==='none'){document.querySelectorAll('[data-vak]').forEach(c=>c.checked=a==='std2'&&STD2.includes(c.dataset.vak));return}
  if(a==='grpAll'){GROEPEN[b.dataset.g].v.forEach(([id])=>{const c=document.querySelector(`[data-vak="${id}"]`);if(c)c.checked=true});return}
  if(a==='addEigen'){const n=$('#eNaam').value.trim();if(!n)return toast('Geef een naam');collect();S.set.eigen=[...(S.set.eigen||[]),{id:'e'+uid(),n,c:$('#eKleur').value}];S.set.vakken=[...(S.set.vakken||[]),S.set.eigen.at(-1).id];return renderInstel()}
@@ -443,7 +472,11 @@ document.addEventListener('click',async e=>{
  if(a==='copy'){try{await navigator.clipboard.writeText($('#lnk').value);toast('Link gekopieerd')}catch(x){$('#lnk').select();toast('Selecteer en kopieer de link')}return}
  if(a==='saveApi'){const v=$('#api').value.trim();LS.set('ka-api',v||null);toast(v?'Verbinden…':'Terug naar demo');setTimeout(()=>{const u=new URL(location.href);u.searchParams.delete('api');location.href=u.toString()},600)}
 });
-function collect(){if(!$('#iKlas'))return;S.set={...S.set,klas:$('#iKlas').value.trim(),school:$('#iSchool').value.trim(),leraar:$('#iLer').value.trim(),leerlingen:[...new Set($('#iLl').value.split('\n').map(x=>x.trim()).filter(Boolean))],vakken:[...document.querySelectorAll('[data-vak]:checked')].map(c=>c.dataset.vak)}}
+function genCode(used){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c;do{c=Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join('')}while(used.has(c));used.add(c);return c}
+function leerlingen(){return(S.set.leerlingen||[]).map(x=>typeof x==='string'?{n:x,c:''}:x)}
+function collect(){if(!$('#iKlas'))return;const oud=leerlingen(),used=new Set(oud.map(x=>x.c).filter(Boolean));const namen=[...new Set($('#iLl').value.split('\n').map(x=>x.trim()).filter(Boolean))];
+ const ll=namen.map(n=>{const o=oud.find(x=>norm(x.n)===norm(n));return{n,c:o&&o.c?o.c:genCode(used)}});
+ S.set={...S.set,klas:$('#iKlas').value.trim(),school:$('#iSchool').value.trim(),leraar:$('#iLer').value.trim(),leerlingen:ll,vakken:[...document.querySelectorAll('[data-vak]:checked')].map(c=>c.dataset.vak)}}
 document.addEventListener('input',e=>{if(e.target.id==='iLl')$('#llN').textContent=e.target.value.split('\n').filter(x=>x.trim()).length+' leerlingen'});
 async function checkUpdate(){try{const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('v',Date.now());const r=await fetch(u.toString(),{cache:'no-store'});if(!r.ok)return false;const m=(await r.text()).match(/const VERSIE='([^']+)'/);const nieuw=!!(m&&m[1]!==VERSIE);$('#upd').hidden=!nieuw;return nieuw}catch(e){return false}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dlg.open){if(S.view==='week')load();checkUpdate()}});
