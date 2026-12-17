@@ -35,7 +35,7 @@ Ouders hoeven geen account te maken. Ze kunnen:
 ## Goed om te weten
 - **Privacy:** reacties zijn zichtbaar voor alle ouders met de link. Alle handtekeningen ziet alleen de leraar. Ouders zien enkel hun eigen handtekening.
 - **Leerlingenlijst:** alleen de leraar ziet ze. In het weekoverzicht zie je per kind en per dag ✓ (getekend) of ✗ (nog niet). Elke dag toont ook wie nog moet tekenen.
-- **Termijn:** ondertekenen (ouders) en aftekenen (leraar) kan vanaf de dag zelf (Belgische tijd), ook later nog voor voorbije dagen, maar niet vooraf. Bij elke handtekening staan de datum en het uur.
+- **Termijn:** ondertekenen (ouders) en aftekenen (leraar) kan vanaf de dag ervoor (Belgische tijd), en ook later nog voor voorbije dagen. Verder vooruit kan niet. Bij elke handtekening staan de datum en het uur.
 - De pincode en de oudercode staan enkel in het script, niet op GitHub. Na het aanmelden ziet de leraar de ouderlink met de juiste klascode onder Instellingen.
 - De pincode en de oudercode wijzigen doe je in het script. Na een wijziging kies je **Implementeren → Implementaties beheren → bewerken → Nieuwe versie**.
 - Google Apps Script is gratis. Voor één klas blijf je ruim onder de gratis limieten.

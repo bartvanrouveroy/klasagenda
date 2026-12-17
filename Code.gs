@@ -60,6 +60,9 @@ function setSettings_(s) {
   const sh = sheet_('Instellingen', ['json']);
   sh.getRange(2, 1).setValue(JSON.stringify(s));
 }
+function tomorrow_() {
+  return Utilities.formatDate(new Date(Date.now() + 864e5), 'Europe/Brussels', 'yyyy-MM-dd');
+}
 function today_() {
   return Utilities.formatDate(new Date(), 'Europe/Brussels', 'yyyy-MM-dd');
 }
@@ -116,7 +119,7 @@ function handle(p) {
   }
 
   if (a === 'sign') {
-    if (String(p.datum) > today_()) return { ok: false, err: 'Ondertekenen kan pas op de dag zelf.' };
+    if (String(p.datum) > tomorrow_()) return { ok: false, err: 'Ondertekenen kan ten vroegste de dag ervoor.' };
     const kind = String(p.kind || '').trim().slice(0, 60), beeld = String(p.beeld || '');
     if (!kind || !beeld) return { ok: false, err: 'Naam en handtekening nodig' };
     if (beeld.length > 45000 || beeld.indexOf('data:image/png;base64,') !== 0) return { ok: false, err: 'Ongeldige handtekening' };
@@ -132,10 +135,10 @@ function handle(p) {
 
   if (a === 'saveDay') {
     const datum = String(p.datum), day = p.day || { items: [] };
-    if (datum > today_()) {
+    if (datum > tomorrow_()) {
       const oud = getDay_(datum);
       if (JSON.stringify((oud && oud.tsig) || null) !== JSON.stringify(day.tsig || null))
-        return { ok: false, err: 'Aftekenen kan pas op de dag zelf.' };
+        return { ok: false, err: 'Aftekenen kan ten vroegste de dag ervoor.' };
     }
     setDay_(datum, day);
     return { ok: true };
